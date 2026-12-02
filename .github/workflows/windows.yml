@@ -1,0 +1,35 @@
+name: Windows x64
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - name: Set Rust toolchain
+        run: rustup toolchain install stable --profile minimal --target x86_64-pc-windows-msvc
+      - run: npm ci
+      - run: npm test
+      - run: npx tauri build --target x86_64-pc-windows-msvc
+      - name: Stage and measure installer
+        shell: pwsh
+        run: |
+          $setups = @(Get-ChildItem src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis -Filter '*.exe')
+          if ($setups.Count -ne 1) { throw 'Expected one NSIS setup program.' }
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          Copy-Item $setups[0].FullName artifacts/AION-Setup-x64.exe
+          Get-Item artifacts/AION-Setup-x64.exe | Select-Object Name, Length | ConvertTo-Json | Set-Content artifacts/installer-size.json
+          Get-FileHash artifacts/AION-Setup-x64.exe -Algorithm SHA256 | Select-Object Hash | ConvertTo-Json | Set-Content artifacts/installer-sha256.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AION-windows-x64
+          path: artifacts/
