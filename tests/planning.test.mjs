@@ -87,7 +87,7 @@ test("real OpenCode runs ECC planner and executes a real read with a determinist
       message.role === "tool" && JSON.stringify(message.content).includes("Available worker: local PC"));
     if (!toolResult && requestedRead) {
       const lastMessage = messages.at(-1);
-      progress.push(`last message after read: ${JSON.stringify(lastMessage?.content).slice(0, 500)}`);
+      progress.push(`last message after read: ${JSON.stringify(lastMessage?.content).slice(0, 2500)}`);
     }
     if (toolResult) {
       sawEvidence = true;
