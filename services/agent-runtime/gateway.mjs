@@ -41,7 +41,7 @@ export async function createGateway(modelID, token, endpoint = "http://127.0.0.1
   const known = Buffer.from("Bearer " + token);
   let allowedRequests = MAX_UPSTREAM_REQUESTS;
 
-  const server = createServer(async (req, res) => {
+  const server = createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) => {
     const received = Buffer.from(req.headers.authorization ?? "");
     if (known.length !== received.length || !timingSafeEqual(known, received)) {
       res.writeHead(401).end();
@@ -158,6 +158,11 @@ export async function createGateway(modelID, token, endpoint = "http://127.0.0.1
       }
     }
   });
+
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 30_000;
+  server.keepAliveTimeout = 5_000;
+  server.maxHeadersCount = 32;
 
   await new Promise((resolve, reject) => {
     server.once("error", reject);

@@ -3,7 +3,7 @@
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{sync_channel, RecvTimeoutError};
 use std::thread;
@@ -23,6 +23,34 @@ impl Drop for RunGuard {
     fn drop(&mut self) {
         RUNNING.store(false, Ordering::Release);
     }
+}
+
+
+fn terminate_worker_tree(child: &mut Child) {
+    #[cfg(windows)]
+    {
+        if let Some(system_root) = std::env::var_os("SystemRoot") {
+            let pid = child.id().to_string();
+            let taskkill = PathBuf::from(&system_root)
+                .join("System32")
+                .join("taskkill.exe");
+            let mut killer = Command::new(taskkill);
+            killer
+                .args(["/PID", pid.as_str(), "/T", "/F"])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .env_clear()
+                .env("SystemRoot", system_root);
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                killer.creation_flags(0x08000000);
+            }
+            let _ = killer.status();
+        }
+    }
+    let _ = child.kill();
 }
 
 fn run_worker(
@@ -79,7 +107,7 @@ fn run_worker(
         Ok::<(), String>(())
     })();
     if let Err(error) = write_result {
-        let _ = child.kill();
+        terminate_worker_tree(&mut child);
         let _ = child.wait();
         return Err(error);
     }
@@ -159,7 +187,7 @@ fn run_worker(
     }
 
     if worker_error.is_some() {
-        let _ = child.kill();
+        terminate_worker_tree(&mut child);
     }
     let status = child.wait().map_err(|error| error.to_string())?;
     let _ = reader.join();
