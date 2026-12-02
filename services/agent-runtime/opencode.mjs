@@ -62,32 +62,56 @@ export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, p
       : upstreamPlanner;
     const selection = `${model.providerID}/${model.modelID}`;
     const config = {
-      "$schema": "https://opencode.ai/config.json",
+      enabled_providers: [model.providerID],
       model: selection,
+      small_model: selection,
       default_agent: "planner",
-      update: "disable",
-      snapshots: false,
+      autoupdate: false,
+      share: "disabled",
+      snapshot: false,
+      lsp: false,
+      formatter: false,
       compaction: { auto: false },
-      permissions: [
-        { action: "*", resource: "*", effect: "deny" },
-        { action: "read", resource: EVIDENCE_FILE, effect: "allow" },
-      ],
-      agents: {
+      // OpenCode 1.19.6 uses the V1 permission schema.
+      // Keep only the evidence file readable; hide every other tool from this agent.
+      permission: {
+        read: {
+          "*": "deny",
+          [EVIDENCE_FILE]: "allow",
+        },
+        edit: "deny",
+        bash: "deny",
+        glob: "deny",
+        grep: "deny",
+        list: "deny",
+        task: "deny",
+        todowrite: "deny",
+        question: "deny",
+        webfetch: "deny",
+        websearch: "deny",
+        external_directory: "deny",
+      },
+      agent: {
         planner: {
           mode: "primary",
           steps: 4,
           description: "ECC 2.2.3 implementation planner",
-          system: planner + "\nPlan only. Never modify files or execute commands. Use the supplied constraint file as evidence.",
+          prompt: planner + "\nPlan only. Never modify files or execute commands. Use the supplied constraint file as evidence.",
+          tools: {
+            "*": false,
+            read: true,
+          },
         },
       },
-      providers: {
+      provider: {
         [model.providerID]: {
+          npm: "@ai-sdk/openai-compatible",
           name: "AION Local",
-          package: "@opencode/ai/providers/openai-compatible",
-          settings: { baseURL: gateway.url, apiKey: token, timeout: 180000 },
+          options: { baseURL: gateway.url, apiKey: token, timeout: 180000 },
           models: {
             [model.modelID]: {
               name: model.modelID,
+              tool_call: true,
               limit: { context: 16384, output: 4096 },
             },
           },
