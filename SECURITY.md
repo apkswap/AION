@@ -2,7 +2,9 @@
 
 The planning worker opens a temporary workspace with a single generated evidence file. The OpenCode server listens on loopback with per-run authentication. Its environment is constructed from a small allowlist and excludes ordinary user credentials; project config discovery, default plugins, external skills and model downloads are disabled. Its permissions deny all tools except reading the generated evidence file.
 
-The gateway also applies 10-second header, 30-second request-body and 5-second keep-alive timeouts, with a 16 KiB header-size ceiling.\n\nThe model gateway:
+The gateway also applies 10-second header, 30-second request-body and 5-second keep-alive timeouts, with a 16 KiB header-size ceiling.
+
+The model gateway:
 - binds only to IPv4 loopback on an ephemeral port;
 - requires a per-run bearer token generated from 32 random bytes;
 - accepts only the selected local model and chat-completion route;
