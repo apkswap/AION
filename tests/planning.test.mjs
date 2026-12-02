@@ -57,11 +57,19 @@ function streamResponse(res, model, delta, finishReason) {
 
 test("real OpenCode runs ECC planner and executes a real read with a deterministic model fixture", { timeout: 90000 }, async (t) => {
   let sawEvidence = false;
+  let requestedRead = false;
+  const progress = [];
+  t.signal.addEventListener("abort", () => {
+    if (t.signal.reason?.code === "ERR_TEST_FAILURE") {
+      t.diagnostic(`OpenCode fixture progress: ${progress.join(" → ") || "no events"}`);
+    }
+  }, { once: true });
   const endpoint = await listen(t, async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const input = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     const messages = input.messages;
+    progress.push(`model request (${messages.length} messages)`);
     const user = messages.find((message) =>
       message.role === "user" && typeof message.content === "string" &&
       message.content.includes("First call the read tool"));
@@ -81,13 +89,23 @@ test("real OpenCode runs ECC planner and executes a real read with a determinist
       streamResponse(res, input.model, { content: "Create a pytest project. Accept when pytest exits successfully." }, "stop");
       return;
     }
+    if (requestedRead) {
+      progress.push("constraint read did not return expected evidence");
+      streamResponse(res, input.model, { content: "The constraint file was not read." }, "stop");
+      return;
+    }
+    requestedRead = true;
+    progress.push("requested read");
     const filePath = user.content.match(/absolute file path: (.+)/)[1];
     streamResponse(res, input.model, {
       tool_calls: [{ index: 0, id: "call_read", type: "function", function: { name: "read", arguments: JSON.stringify({ filePath }) } }],
     }, "tool_calls");
   });
   const events = [];
-  const workflow = createWorkflow({ binary, ollamaEndpoint: endpoint, emit: (event) => events.push(event) });
+  const workflow = createWorkflow({ binary, ollamaEndpoint: endpoint, emit: (event) => {
+    progress.push(event.stage ?? event.type);
+    events.push(event);
+  } });
   const { result } = await workflow.invoke({ objective: "Plan a pytest project", language: "en" });
   assert.equal(sawEvidence, true);
   assert.match(result.text, /pytest/);
