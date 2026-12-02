@@ -25,9 +25,9 @@ export function createWorkflow({ binary, emit, ollamaEndpoint, plannerURL }) {
       emit({ type: "stage", stage: "policy" });
       return { model };
     })
-    .addNode("execute", async ({ brief, model }) => {
+    .addNode("execute", async ({ brief, model }, config) => {
       emit({ type: "stage", stage: "execute" });
-      const result = await runPlanner({ brief, model, emit, binary, ollamaEndpoint, plannerURL });
+      const result = await runPlanner({ brief, model, emit, binary, ollamaEndpoint, plannerURL, signal: config?.signal });
       return { result };
     })
     .addNode("verify", ({ result, brief }) => {

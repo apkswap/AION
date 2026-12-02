@@ -58,9 +58,10 @@ function streamResponse(res, model, delta, finishReason) {
 test("real OpenCode runs ECC planner and executes a real read with a deterministic model fixture", { timeout: 90000 }, async (t) => {
   let sawEvidence = false;
   let requestedRead = false;
+  let finished = false;
   const progress = [];
   t.signal.addEventListener("abort", () => {
-    if (t.signal.reason?.code === "ERR_TEST_FAILURE") {
+    if (!finished) {
       t.diagnostic(`OpenCode fixture progress: ${progress.join(" → ") || "no events"}`);
     }
   }, { once: true });
@@ -106,11 +107,12 @@ test("real OpenCode runs ECC planner and executes a real read with a determinist
     progress.push(event.stage ?? event.type);
     events.push(event);
   } });
-  const { result } = await workflow.invoke({ objective: "Plan a pytest project", language: "en" });
+  const { result } = await workflow.invoke({ objective: "Plan a pytest project", language: "en" }, { signal: t.signal });
   assert.equal(sawEvidence, true);
   assert.match(result.text, /pytest/);
   assert.ok(result.sessionId.startsWith("ses"));
   assert.ok(events.some((event) => event.type === "tool" && event.name === "read"));
   assert.deepEqual(events.filter((event) => event.type === "stage").map((event) => event.stage),
     ["brief", "policy", "execute", "verify"]);
+  finished = true;
 });
