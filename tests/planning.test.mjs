@@ -85,6 +85,10 @@ test("real OpenCode runs ECC planner and executes a real read with a determinist
     }
     const toolResult = messages.find((message) =>
       message.role === "tool" && JSON.stringify(message.content).includes("Available worker: local PC"));
+    if (!toolResult && requestedRead) {
+      const lastMessage = messages.at(-1);
+      progress.push(`last message after read: ${JSON.stringify(lastMessage?.content).slice(0, 500)}`);
+    }
     if (toolResult) {
       sawEvidence = true;
       streamResponse(res, input.model, { content: "Create a pytest project. Accept when pytest exits successfully." }, "stop");
@@ -97,7 +101,10 @@ test("real OpenCode runs ECC planner and executes a real read with a determinist
     }
     requestedRead = true;
     progress.push("requested read");
-    const filePath = user.content.match(/absolute file path: (.+)/)[1];
+    const match = user.content.match(/workspace-relative path: ([^\\s]+)/);
+    assert.ok(match, "Planner prompt must use a workspace-relative evidence path.");
+    const filePath = match[1];
+    assert.equal(filePath, "mission-constraints.txt");
     streamResponse(res, input.model, {
       tool_calls: [{ index: 0, id: "call_read", type: "function", function: { name: "read", arguments: JSON.stringify({ filePath }) } }],
     }, "tool_calls");
