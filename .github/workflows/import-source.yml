@@ -19,7 +19,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cat imports/part-*.b64 > /tmp/aion-source.zip.b64
+          cat imports/chunks/chunk-*.b64 > /tmp/aion-source.zip.b64
           base64 --decode /tmp/aion-source.zip.b64 > /tmp/aion-source.zip
           echo "589880fab469d3e9f2e205e17910931e4218a462ff694c5ef765c942be6495a0  /tmp/aion-source.zip" | sha256sum --check
           mkdir -p /tmp/aion-unpack
