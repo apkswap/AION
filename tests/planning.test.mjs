@@ -101,7 +101,7 @@ test("real OpenCode runs ECC planner and executes a real read with a determinist
     }
     requestedRead = true;
     progress.push("requested read");
-    const match = user.content.match(/workspace-relative path: ([^\\s]+)/);
+    const match = user.content.match(/workspace-relative path: ([^\s]+)/);
     assert.ok(match, "Planner prompt must use a workspace-relative evidence path.");
     const filePath = match[1];
     assert.equal(filePath, "mission-constraints.txt");
