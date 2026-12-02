@@ -4,7 +4,7 @@ import { createServer } from "node:net";
 import { once } from "node:events";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, parse, relative } from "node:path";
+import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { createOpencodeClient } from "@opencode-ai/sdk/v2/client";
 import { createGateway } from "./gateway.mjs";
@@ -61,8 +61,6 @@ export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, p
 `
       : upstreamPlanner;
     const selection = `${model.providerID}/${model.modelID}`;
-    const evidencePattern = evidence.replaceAll("\\", "/");
-    const rootRelativeEvidence = relative(parse(evidence).root, evidence);
     const config = {
       enabled_providers: [model.providerID],
       model: selection,
@@ -79,9 +77,6 @@ export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, p
         read: {
           "*": "deny",
           [EVIDENCE_FILE]: "allow",
-          [evidencePattern]: "allow",
-          [rootRelativeEvidence]: "allow",
-          [rootRelativeEvidence.replaceAll("\\", "/")]: "allow",
         },
       },
       agent: {
@@ -187,8 +182,8 @@ export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, p
       return answer;
     }
 
-    await prompt(`Call the read tool now. First call the read tool on this absolute file path: ${evidencePattern}
-Pass the path exactly as the filePath argument. Reply only after invoking the tool. /no_think`);
+    await prompt(`Call the read tool now. First call the read tool using this workspace-relative path: ${EVIDENCE_FILE}
+Pass the path exactly as the filePath argument. Do not use an absolute path. Reply only after invoking the tool. /no_think`);
     const { data: history } = await client.session.messages({ sessionID: session.id }, { signal: timeout });
     const parts = history.flatMap((message) => message.parts);
     for (const part of parts) observe(part);
