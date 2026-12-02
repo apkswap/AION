@@ -62,40 +62,32 @@ export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, p
       : upstreamPlanner;
     const selection = `${model.providerID}/${model.modelID}`;
     const config = {
-      enabled_providers: [model.providerID],
+      "$schema": "https://opencode.ai/config.json",
       model: selection,
-      small_model: selection,
       default_agent: "planner",
-      autoupdate: false,
-      share: "disabled",
-      snapshot: false,
-      lsp: false,
-      formatter: false,
+      update: "disable",
+      snapshots: false,
       compaction: { auto: false },
-      permission: {
-        "*": "deny",
-        read: {
-          "*": "deny",
-          [EVIDENCE_FILE]: "allow",
-        },
-      },
-      agent: {
+      permissions: [
+        { action: "*", resource: "*", effect: "deny" },
+        { action: "read", resource: EVIDENCE_FILE, effect: "allow" },
+      ],
+      agents: {
         planner: {
           mode: "primary",
           steps: 4,
           description: "ECC 2.2.3 implementation planner",
-          prompt: planner + "\nPlan only. Never modify files or execute commands. Use the supplied constraint file as evidence.",
+          system: planner + "\nPlan only. Never modify files or execute commands. Use the supplied constraint file as evidence.",
         },
       },
-      provider: {
+      providers: {
         [model.providerID]: {
-          npm: "@ai-sdk/openai-compatible",
           name: "AION Local",
-          options: { baseURL: gateway.url, apiKey: token, timeout: 180000 },
+          package: "@opencode/ai/providers/openai-compatible",
+          settings: { baseURL: gateway.url, apiKey: token, timeout: 180000 },
           models: {
             [model.modelID]: {
               name: model.modelID,
-              tool_call: true,
               limit: { context: 16384, output: 4096 },
             },
           },
