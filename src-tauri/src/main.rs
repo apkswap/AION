@@ -1,13 +1,21 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde_json::{json, Value};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{sync_channel, RecvTimeoutError};
+use std::thread;
+use std::time::{Duration, Instant};
 use tauri::{ipc::Channel, AppHandle, Manager};
 
 static RUNNING: AtomicBool = AtomicBool::new(false);
+
+const MAX_OBJECTIVE_CHARS: usize = 4000;
+const MAX_EVENT_LINE_BYTES: usize = 256 * 1024;
+const MAX_WORKER_OUTPUT_BYTES: usize = 2 * 1024 * 1024;
+const WORKER_TIMEOUT: Duration = Duration::from_secs(205);
 
 struct RunGuard;
 
@@ -38,6 +46,7 @@ fn run_worker(
             runtime.join("opencode.exe"),
         )
     };
+
     let mut command = Command::new(node);
     command
         .arg(script)
@@ -45,10 +54,17 @@ fn run_worker(
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
-        .env_remove("NODE_OPTIONS")
-        .env_remove("NODE_PATH")
-        .env_remove("LANGSMITH_TRACING")
-        .env_remove("LANGCHAIN_TRACING_V2");
+        .env_clear();
+
+    if let Some(path) = std::env::var_os("PATH") {
+        command.env("PATH", path);
+    }
+    for key in ["SystemRoot", "WINDIR", "TEMP", "TMP", "USERPROFILE", "LOCALAPPDATA", "APPDATA"] {
+        if let Some(value) = std::env::var_os(key) {
+            command.env(key, value);
+        }
+    }
+
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -56,33 +72,106 @@ fn run_worker(
     }
 
     let mut child = command.spawn().map_err(|error| error.to_string())?;
-    let result = (|| {
+    let write_result = (|| {
         let mut stdin = child.stdin.take().ok_or("Worker input unavailable.")?;
         writeln!(stdin, "{input}").map_err(|error| error.to_string())?;
         drop(stdin);
-
-        let stdout = child.stdout.take().ok_or("Worker output unavailable.")?;
-        let mut completed = false;
-        for line in BufReader::new(stdout).lines() {
-            let line = line.map_err(|error| error.to_string())?;
-            let event: Value = serde_json::from_str(&line).map_err(|error| error.to_string())?;
-            if event["type"] == "result" {
-                completed = true;
-            }
-            on_event.send(event).map_err(|error| error.to_string())?;
-        }
-        let status = child.wait().map_err(|error| error.to_string())?;
-        if status.success() && completed {
-            Ok(())
-        } else {
-            Err("The planning worker did not complete.".into())
-        }
+        Ok::<(), String>(())
     })();
-    if result.is_err() && matches!(child.try_wait(), Ok(None)) {
+    if let Err(error) = write_result {
         let _ = child.kill();
         let _ = child.wait();
+        return Err(error);
     }
-    result
+
+    let stdout = child.stdout.take().ok_or("Worker output unavailable.")?;
+    let (sender, receiver) = sync_channel::<Result<String, String>>(16);
+    let reader = thread::spawn(move || {
+        let mut stream = BufReader::new(stdout).take((MAX_WORKER_OUTPUT_BYTES + 1) as u64);
+        let mut total_bytes = 0usize;
+        loop {
+            let mut line = Vec::new();
+            match stream.read_until(b'\n', &mut line) {
+                Ok(0) => break,
+                Ok(read) => {
+                    total_bytes += read;
+                    if total_bytes > MAX_WORKER_OUTPUT_BYTES {
+                        let _ = sender.send(Err("Worker output exceeded the 2 MiB limit.".into()));
+                        break;
+                    }
+                    if line.len() > MAX_EVENT_LINE_BYTES {
+                        let _ = sender.send(Err("Worker event exceeded the 256 KiB limit.".into()));
+                        break;
+                    }
+                    let decoded = match String::from_utf8(line) {
+                        Ok(value) => value,
+                        Err(_) => {
+                            let _ = sender.send(Err("Worker emitted invalid UTF-8.".into()));
+                            break;
+                        }
+                    };
+                    if sender.send(Ok(decoded)).is_err() {
+                        break;
+                    }
+                }
+                Err(error) => {
+                    let _ = sender.send(Err(error.to_string()));
+                    break;
+                }
+            }
+        }
+    });
+
+    let deadline = Instant::now() + WORKER_TIMEOUT;
+    let mut completed = false;
+    let mut worker_error: Option<String> = None;
+
+    loop {
+        if Instant::now() >= deadline {
+            worker_error = Some("The planning worker exceeded its 205-second deadline.".into());
+            break;
+        }
+
+        match receiver.recv_timeout(Duration::from_millis(100)) {
+            Ok(Ok(line)) => {
+                let event: Value = match serde_json::from_str(&line) {
+                    Ok(value) => value,
+                    Err(error) => {
+                        worker_error = Some(error.to_string());
+                        break;
+                    }
+                };
+                if event["type"] == "result" {
+                    completed = true;
+                }
+                if let Err(error) = on_event.send(event) {
+                    worker_error = Some(error.to_string());
+                    break;
+                }
+            }
+            Ok(Err(error)) => {
+                worker_error = Some(error);
+                break;
+            }
+            Err(RecvTimeoutError::Timeout) => continue,
+            Err(RecvTimeoutError::Disconnected) => break,
+        }
+    }
+
+    if worker_error.is_some() {
+        let _ = child.kill();
+    }
+    let status = child.wait().map_err(|error| error.to_string())?;
+    let _ = reader.join();
+
+    if let Some(error) = worker_error {
+        return Err(error);
+    }
+    if status.success() && completed {
+        Ok(())
+    } else {
+        Err("The planning worker did not complete successfully.".into())
+    }
 }
 
 #[tauri::command]
@@ -93,13 +182,29 @@ async fn plan_mission(
     model_id: String,
     on_event: Channel<Value>,
 ) -> Result<(), String> {
+    let objective = objective.trim().to_owned();
+    if objective.is_empty() || objective.chars().count() > MAX_OBJECTIVE_CHARS {
+        return Err("Enter an objective of 1–4000 characters.".into());
+    }
+    if language != "fa" && language != "en" {
+        return Err("Unsupported language.".into());
+    }
+    if model_id != "qwen3:0.6b" && model_id != "qwen3:4b" {
+        return Err("Model denied by the local free-only allowlist.".into());
+    }
+
     if RUNNING.swap(true, Ordering::AcqRel) {
         return Err("A planning session is already running.".into());
     }
+
     let guard = RunGuard;
     tauri::async_runtime::spawn_blocking(move || {
         let _guard = guard;
-        run_worker(app, json!({ "objective": objective, "language": language, "modelID": model_id }), on_event)
+        run_worker(
+            app,
+            json!({ "objective": objective, "language": language, "modelID": model_id }),
+            on_event,
+        )
     })
     .await
     .map_err(|error| error.to_string())?

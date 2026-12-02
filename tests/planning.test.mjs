@@ -14,7 +14,7 @@ async function listen(t, handler) {
     server.closeAllConnections();
     server.close();
   });
-  return `http://127.0.0.1:${server.address().port}`;
+  return "http://127.0.0.1:" + server.address().port;
 }
 
 test("gateway rejects unapproved models, credentials and endpoints before upstream", async (t) => {
@@ -26,10 +26,10 @@ test("gateway rejects unapproved models, credentials and endpoints before upstre
   const gateway = await createGateway("qwen3:0.6b", "test-token", endpoint);
   t.after(() => gateway.close());
   function send(model, token = "test-token", path = "chat/completions") {
-    return fetch(`${gateway.url}/${path}`, {
+    return fetch(gateway.url + "/" + path, {
       method: "POST",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ model }),
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({ model, messages: [{ role: "user", content: "Plan" }] }),
     });
   }
   assert.equal((await send("paid-model")).status, 403);
@@ -38,6 +38,55 @@ test("gateway rejects unapproved models, credentials and endpoints before upstre
   assert.equal(forwarded, 0);
   assert.equal((await send("qwen3:0.6b")).status, 429);
   assert.equal(forwarded, 1);
+});
+
+test("gateway requires a token and refuses non-loopback upstreams", async () => {
+  await assert.rejects(createGateway("qwen3:0.6b", ""), /token/i);
+  await assert.rejects(createGateway("qwen3:0.6b", "test-token", "https://example.com"), /loopback/i);
+  await assert.rejects(createGateway("qwen3:0.6b", "test-token", "http://192.0.2.10:11434"), /loopback/i);
+});
+
+test("gateway validates JSON, bounds request size and clamps model output", async (t) => {
+  let forwarded;
+  const endpoint = await listen(t, async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    forwarded = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    res.writeHead(200, { "content-type": "application/json" }).end('{"ok":true}');
+  });
+  const gateway = await createGateway("qwen3:0.6b", "test-token", endpoint);
+  t.after(() => gateway.close());
+
+  const send = (body, contentType = "application/json") => fetch(gateway.url + "/chat/completions", {
+    method: "POST",
+    headers: {
+      authorization: "Bearer test-token",
+      "content-type": contentType,
+    },
+    body,
+  });
+
+  assert.equal((await send("{")).status, 400);
+  assert.equal((await send(JSON.stringify({ model: "qwen3:0.6b", messages: [] }))).status, 400);
+  assert.equal((await send("{}", "text/plain")).status, 415);
+
+  const oversized = JSON.stringify({
+    model: "qwen3:0.6b",
+    messages: [{ role: "user", content: "x".repeat(270000) }],
+  });
+  assert.equal((await send(oversized)).status, 413);
+
+  const valid = JSON.stringify({
+    model: "qwen3:0.6b",
+    messages: [{ role: "user", content: "Plan" }],
+    max_tokens: 50000,
+    temperature: 1.4,
+    reasoning_effort: "high",
+  });
+  assert.equal((await send(valid)).status, 200);
+  assert.equal(forwarded.max_tokens, 768);
+  assert.equal(forwarded.temperature, 0);
+  assert.equal(forwarded.reasoning_effort, "none");
 });
 
 test("workflow rejects unknown models before starting OpenCode", async () => {
@@ -50,8 +99,8 @@ test("workflow rejects unknown models before starting OpenCode", async () => {
 function streamResponse(res, model, delta, finishReason) {
   const meta = { id: "fixture", object: "chat.completion.chunk", created: 1, model };
   res.writeHead(200, { "content-type": "text/event-stream" });
-  res.write(`data: ${JSON.stringify({ ...meta, choices: [{ index: 0, delta: { role: "assistant", ...delta }, finish_reason: null }] })}\n\n`);
-  res.write(`data: ${JSON.stringify({ ...meta, choices: [{ index: 0, delta: {}, finish_reason: finishReason }] })}\n\n`);
+  res.write("data: " + JSON.stringify({ ...meta, choices: [{ index: 0, delta: { role: "assistant", ...delta }, finish_reason: null }] }) + "\n\n");
+  res.write("data: " + JSON.stringify({ ...meta, choices: [{ index: 0, delta: {}, finish_reason: finishReason }] }) + "\n\n");
   res.end("data: [DONE]\n\n");
 }
 

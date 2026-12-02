@@ -1,5 +1,16 @@
 # Security policy
 
-The planning worker opens a temporary workspace with a single generated evidence file. The OpenCode server listens on loopback with per-run authentication. Its environment excludes ordinary user credentials and disables project config discovery and default plugins. Its permissions deny all tools except reading the generated evidence file. The model gateway listens on loopback with a separate random bearer token and accepts only chat-completion requests for the selected local model. Ollama must be an operator-controlled local process, with cloud capabilities turned off using `OLLAMA_NO_CLOUD=1`.
+The planning worker opens a temporary workspace with a single generated evidence file. The OpenCode server listens on loopback with per-run authentication. Its environment is constructed from a small allowlist and excludes ordinary user credentials; project config discovery, default plugins, external skills and model downloads are disabled. Its permissions deny all tools except reading the generated evidence file.
 
-This is application-level isolation. There is no separate OS user, filesystem sandbox, or outbound firewall in this slice. Workspaces and local sessions are ephemeral. Running OpenCode or Ollama as an administrator expands the consequences of a runtime flaw. Reports should include the AION commit and runtime versions with secrets removed.
+The model gateway:
+- binds only to IPv4 loopback on an ephemeral port;
+- requires a per-run bearer token generated from 32 random bytes;
+- accepts only the selected local model and chat-completion route;
+- rejects non-JSON, malformed, oversized and structurally invalid requests;
+- allows at most eight upstream requests per planning session;
+- caps requests at 256 KiB, model output at 768 tokens and upstream response bytes at 1 MiB;
+- applies a three-minute upstream timeout and refuses non-loopback Ollama endpoints.
+
+The native command validates the objective, language and model before starting a worker. It strips inherited environment variables other than the small runtime allowlist, limits the worker to 205 seconds, 2 MiB total stdout and 256 KiB per event, and rejects malformed worker events.
+
+This is application-level isolation, not a complete OS security sandbox. There is no separate OS user, filesystem sandbox, job-object resource quota or outbound firewall in this slice. Workspaces and local sessions are ephemeral. Running OpenCode or Ollama as an administrator expands the consequences of a runtime flaw. Keep Ollama cloud features disabled with OLLAMA_NO_CLOUD=1, run AION as an ordinary user, and do not store long-lived credentials in the AION environment. Reports should include the AION commit and runtime versions with secrets removed.
