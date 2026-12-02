@@ -30,10 +30,13 @@ export function createWorkflow({ binary, emit, ollamaEndpoint, plannerURL }) {
       const result = await runPlanner({ brief, model, emit, binary, ollamaEndpoint, plannerURL });
       return { result };
     })
-    .addNode("verify", ({ result }) => {
+    .addNode("verify", ({ result, brief }) => {
       emit({ type: "stage", stage: "verify" });
       if (!result.evidenceRead) throw new Error("OpenCode did not successfully read the required constraint file.");
       if (!result.text) throw new Error("The agent returned no plan.");
+      if (brief.language === "Persian" && !/[\u0600-\u06FF]{3}/.test(result.text)) {
+        throw new Error("The model did not return a Persian plan. Try the other local model.");
+      }
       return { result };
     })
     .addEdge(START, "capture")

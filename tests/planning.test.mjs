@@ -65,6 +65,11 @@ test("real OpenCode runs ECC planner and executes a real read with a determinist
     const user = messages.find((message) =>
       message.role === "user" && typeof message.content === "string" &&
       message.content.includes("First call the read tool"));
+    if (messages.some((message) => message.role === "user" &&
+      JSON.stringify(message.content).includes("User objective:"))) {
+      streamResponse(res, input.model, { content: "Create a pytest project. Accept when pytest exits successfully." }, "stop");
+      return;
+    }
     if (!input.tools?.some((tool) => tool.function?.name === "read") || !user) {
       streamResponse(res, input.model, { content: "Planning mission" }, "stop");
       return;

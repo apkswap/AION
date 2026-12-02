@@ -19,6 +19,9 @@ jobs:
         run: rustup toolchain install stable --profile minimal --target x86_64-pc-windows-msvc
       - run: npm ci
       - run: npm test
+      - run: npm run build
+      - run: npx playwright-core install chromium --only-shell
+      - run: npm run test:ui
       - run: npx tauri build --target x86_64-pc-windows-msvc
       - name: Stage and measure installer
         shell: pwsh
@@ -29,7 +32,23 @@ jobs:
           Copy-Item $setups[0].FullName artifacts/AION-Setup-x64.exe
           Get-Item artifacts/AION-Setup-x64.exe | Select-Object Name, Length | ConvertTo-Json | Set-Content artifacts/installer-size.json
           Get-FileHash artifacts/AION-Setup-x64.exe -Algorithm SHA256 | Select-Object Hash | ConvertTo-Json | Set-Content artifacts/installer-sha256.json
+      - name: Smoke-test silent installation and removal
+        shell: pwsh
+        run: |
+          $installDir = Join-Path $env:RUNNER_TEMP AION-install-smoke
+          $setup = (Resolve-Path artifacts/AION-Setup-x64.exe).Path
+          $install = Start-Process $setup -ArgumentList @('/S', "/D=$installDir") -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Installer exit code $($install.ExitCode)" }
+          $app = Join-Path $installDir aion.exe
+          if (-not (Test-Path $app)) { throw 'Installed executable missing.' }
+          $uninstaller = Join-Path $installDir uninstall.exe
+          if (-not (Test-Path $uninstaller)) { throw 'Uninstaller missing.' }
+          $size = (Get-ChildItem $installDir -File -Recurse | Measure-Object Length -Sum).Sum
+          @{ installedBytes = $size } | ConvertTo-Json | Set-Content artifacts/installed-size.json
+          $uninstall = Start-Process $uninstaller -ArgumentList '/S' -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0 -or (Test-Path $app)) { throw 'Uninstall smoke test failed.' }
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: AION-windows-x64
           path: artifacts/

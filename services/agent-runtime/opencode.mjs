@@ -47,7 +47,16 @@ export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, p
     const evidence = join(workspace, EVIDENCE_FILE);
     await writeFile(evidence, EVIDENCE);
     gateway = await createGateway(model.modelID, token, ollamaEndpoint);
-    const planner = await readFile(plannerURL, "utf8");
+    const upstreamPlanner = await readFile(plannerURL, "utf8");
+    // The pinned ECC template includes an English answer example. Adapt the
+    // output format for Persian while keeping the ECC role and planning process.
+    const planner = brief.language === "Persian"
+      ? upstreamPlanner.split("\n## Plan Format", 1)[0] + `
+## قالب خروجی
+برنامه را به فارسی بنویس. ابتدا یک جمله درباره هدف، سپس گام‌های شماره‌دار و در پایان معیار پذیرش را بنویس. اگر فرضی لازم است، آن را کوتاه بیان کن.
+از ساختن نام فایل یا جزئیاتی که کاربر نداده خودداری کن.
+`
+      : upstreamPlanner;
     const selection = `${model.providerID}/${model.modelID}`;
     const evidencePattern = evidence.replaceAll("\\", "/");
     const config = {
@@ -152,24 +161,40 @@ export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, p
       }
     })().catch(() => undefined);
 
-    const { data: answer } = await client.session.prompt({
-      sessionID: session.id,
-      model,
-      agent: "planner",
-      parts: [{
-        type: "text",
-        text: `First call the read tool on this absolute file path: ${evidence}\nThen write a concise plan in ${brief.language} with assumptions and measurable acceptance criteria.\nUser objective:\n${brief.objective}\n/no_think`,
-      }],
-    }, { signal: AbortSignal.timeout(190000) });
-    if (answer.info.error) {
-      throw new Error(answer.info.error.data?.message ?? answer.info.error.name);
+    const timeout = AbortSignal.timeout(190000);
+    async function prompt(text, tools, system) {
+      const { data: answer } = await client.session.prompt({
+        sessionID: session.id,
+        model,
+        agent: "planner",
+        ...(tools && { tools }),
+        system,
+        parts: [{ type: "text", text }],
+      }, { signal: timeout });
+      if (answer.info.error) {
+        throw new Error(answer.info.error.data?.message ?? answer.info.error.name);
+      }
+      for (const part of answer.parts) observe(part);
+      return answer;
     }
-    for (const part of answer.parts) observe(part);
-    const { data: history } = await client.session.messages({ sessionID: session.id });
+
+    await prompt(`Call the read tool now. First call the read tool on this absolute file path: ${evidence}
+Pass the path exactly as the filePath argument. Reply only after invoking the tool. /no_think`);
+    const { data: history } = await client.session.messages({ sessionID: session.id }, { signal: timeout });
     const parts = history.flatMap((message) => message.parts);
     for (const part of parts) observe(part);
     const read = parts.find((part) => part.type === "tool" && part.tool === "read" &&
       part.state.status === "completed" && part.state.output?.includes(EVIDENCE));
+    if (!read) return { text: "", evidenceRead: false, sessionId: session.id, model: selection };
+    const languageInstruction = brief.language === "Persian"
+      ? "تمام پاسخ را به فارسی و با خط فارسی بنویس. دستور کاربر را در چند گام کوتاه و یک معیار پذیرش قابل اندازه‌گیری پاسخ بده."
+      : "Write in English. Provide short planning steps and a measurable acceptance criterion.";
+    const answer = await prompt(`${languageInstruction}
+User objective:
+${brief.objective}
+
+${languageInstruction}
+/no_think`, { read: false }, languageInstruction);
     const text = answer.parts.filter((part) => part.type === "text").map((part) => part.text).join("\n").trim();
     return { text, evidenceRead: Boolean(read), sessionId: session.id, model: selection, tokens: answer.info.tokens };
   } finally {

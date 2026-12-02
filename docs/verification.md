@@ -3,17 +3,17 @@
 | Check | Result | Evidence |
 |---|---|---|
 | Frontend typecheck and production assets | PASS | `npm run build` on Linux x64 and Node 24.22.3 |
-| Reject unknown model before starting OpenCode | PASS | `npm test` |
-| Gateway denies unknown route, credential and model | PASS | HTTP 404, 401 and 403 respectively. Test upstream did not receive these requests. |
-| Propagate upstream quota error | PASS | Deterministic upstream returned HTTP 429. |
-| OpenCode session, ECC planner, tool execution and LangGraph verification | PASS | OpenCode 1.19.6 executed its built-in read on Linux. A deterministic test endpoint supplied the tool call and answer. |
-| Local Ollama startup and download of Qwen3 0.6B | PASS | Ollama 0.6.8 served loopback and verified the model blob digest. |
-| Local model end-to-end | See live evidence below | Separate from deterministic tests. |
-| Windows 10/11 GUI and all ten pages | NOT TESTED | One planning view implemented. Windows desktop still requires verification. |
-| Windows installer build and install/uninstall | NOT TESTED | Check the Windows x64 workflow for build status. |
-| Paid/free cloud provider connections | NOT TESTED | This slice has no cloud route. |
+| Unknown model, route and credential rejection | PASS | Pre-dispatch rejection and HTTP 403, 404 and 401. The upstream received none of the denied requests. |
+| Upstream quota error | PASS | A deterministic upstream returned HTTP 429. |
+| OpenCode session, ECC planner, built-in read and LangGraph verification | PASS | [Linux Node tests](evidence/linux-node-tests.txt). A deterministic test endpoint supplied the tool call and answer. |
+| Chromium planning UI | PASS | [Browser smoke](evidence/linux-browser-smoke.txt). Persian RTL, English LTR, light theme, model and text input, no horizontal overflow on the tested narrow viewport. |
+| Real model through the planning UI | PASS | [Live browser test](evidence/linux-browser-live.txt). On Linux, Chromium received a genuine OpenCode read event and a Persian pytest plan from Qwen3 0.6B via Ollama 0.40.19. The test substitutes browser IPC for native Rust IPC. |
+| Windows 10/11 native application and installer | NOT TESTED | Windows CI is defined. A completed runner execution and installer artifact were unavailable during delivery. |
+| Cloud free tiers and cloud fee prevention | NOT TESTED | The only production path in this slice is the selected local model. |
 | Persian voice, supervisor handoff and worker fleet | NOT TESTED | Pending implementation. |
 | Persistent recovery, approval and seven-layer workflow | NOT TESTED | Pending implementation. |
-| Windows CPU, RAM, installed size and installer size | NOT TESTED | Requires a measured Windows run and built installer. |
+| Windows CPU, RAM, installed size and installer size | NOT TESTED | Require a measured Windows run and built installer. |
 
-`qwen3:0.6b` weight blob from the Ollama registry is 522,640,096 bytes. It is an optional download. The Linux OpenCode binary inspected here is 215,845,040 bytes. These measurements do not represent the Windows installation.
+An earlier run on Ollama 0.6.8 reached the session but timed out. An intermediate run on 0.40.19 successfully read the file and returned an English answer for a Persian request. The final implementation localizes the ECC output format and rejects Persian requests when the result contains no Persian-script text.
+
+Measured inputs include 228,056 bytes of Linux-built frontend assets, a 215,845,040-byte Linux OpenCode binary and a 522,640,096-byte optional Qwen3 0.6B weight blob. These measurements do not represent the Windows installation.

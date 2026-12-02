@@ -4,7 +4,7 @@
 
 ## اجرا از سورس در ویندوز
 
-Node.js 24، Ollama، Rust با هدف MSVC، ابزارهای C++ در Visual Studio Build Tools و WebView2 را نصب کنید. Ollama را اجرا کنید. دریافت اولیهٔ مدل و نصب وابستگی‌ها به اینترنت نیاز دارد.
+Node.js 24، Ollama، Rust با هدف MSVC، ابزارهای C++ در Visual Studio Build Tools و WebView2 را نصب کنید. Ollama را با متغیر محیطی `OLLAMA_NO_CLOUD=1` اجرا کنید. دریافت اولیهٔ مدل و نصب وابستگی‌ها به اینترنت نیاز دارد.
 
 ```powershell
 ollama pull qwen3:0.6b

@@ -47,7 +47,9 @@ export async function createGateway(modelID, token, endpoint = "http://127.0.0.1
         return;
       }
       allowedRequests--;
-      request.max_tokens = Math.min(request.max_tokens ?? 1024, 1024);
+      request.max_tokens = Math.min(request.max_tokens ?? 768, 768);
+      request.reasoning_effort = "none";
+      request.temperature = 0;
       const upstream = await fetch(`${endpoint}/v1/chat/completions`, {
         method: "POST",
         headers: { "content-type": "application/json" },

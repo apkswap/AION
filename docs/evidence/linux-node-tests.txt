@@ -1,0 +1,15 @@
+
+> aion@1.0.0-alpha.1 test
+> node --test tests/*.test.mjs
+
+✔ gateway rejects unapproved models, credentials and endpoints before upstream (97.271107ms)
+✔ workflow rejects unknown models before starting OpenCode (28.997728ms)
+✔ real OpenCode runs ECC planner and executes a real read with a deterministic model fixture (4518.351899ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5564.680368
