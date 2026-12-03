@@ -8,7 +8,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import { DatePicker } from '@project/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
-import { saveTask, executeManagerTask, GetProjectOutputType } from 'zitejs/api';
+import { saveTask, executeManagerTask, runTask, GetProjectOutputType } from 'zitejs/api';
 import { StatusPill } from './ui-bits';
 import DataTable, { Col } from './DataTable';
 import Confirm from './Confirm';
@@ -28,6 +28,8 @@ export default function TasksPanel({ projectId, tasks, canEdit, onChange }: { pr
   const [managerBusy, setManagerBusy] = useState(false);
   const [managerTask, setManagerTask] = useState<T | null>(null);
   const [managerResult, setManagerResult] = useState<ManagerResult | null>(null);
+  const [dispatchingIndex, setDispatchingIndex] = useState<number | null>(null);
+  const [dispatchOutcomes, setDispatchOutcomes] = useState<Record<number, string>>({});
   const cols = useMemo<Col<T>[]>(() => [
     { key: 'order', label: '#', render: (t) => <span className="tabular-nums text-muted-foreground">{t.order}</span>, sortValue: (t) => t.order },
     { key: 'title', label: 'Task', render: (t) => <div><div className="font-medium">{t.title}</div>{t.dependsOn && <div className="text-xs text-muted-foreground">after: {t.dependsOn}</div>}</div>, sortValue: (t) => t.title },
@@ -46,6 +48,7 @@ export default function TasksPanel({ projectId, tasks, canEdit, onChange }: { pr
   const askManager = async (task: T) => {
     setManagerTask(task);
     setManagerResult(null);
+    setDispatchOutcomes({});
     setManagerOpen(true);
     setManagerBusy(true);
     try {
@@ -57,6 +60,24 @@ export default function TasksPanel({ projectId, tasks, canEdit, onChange }: { pr
       toast.error(errMsg(e));
     } finally {
       setManagerBusy(false);
+    }
+  };
+  const approveDispatch = async (action: ManagerResult['report']['recommendedDispatches'][number], index: number) => {
+    setDispatchingIndex(index);
+    try {
+      const result = await runTask({ task: action.task, capability: action.capability, sensitive: true, projectId });
+      const outcome = result.status === 'Success'
+        ? `Success · ${result.plugin}`
+        : `${result.status} · ${result.output}`;
+      setDispatchOutcomes((previous) => ({ ...previous, [index]: outcome }));
+      (result.status === 'Success' ? toast.success : toast.error)(outcome);
+      await onChange();
+    } catch (e) {
+      const message = errMsg(e);
+      setDispatchOutcomes((previous) => ({ ...previous, [index]: message }));
+      toast.error(message);
+    } finally {
+      setDispatchingIndex(null);
     }
   };
   return (
@@ -100,7 +121,7 @@ export default function TasksPanel({ projectId, tasks, canEdit, onChange }: { pr
               </div>
               {([
                 ['Deliverables', managerResult.report.deliverables],
-                ['Evidence', managerResult.report.evidence],
+                ['Context evidence cited', managerResult.report.evidence],
                 ['Risks', managerResult.report.risks],
                 ['Blockers', managerResult.report.blockers],
                 ['Next steps', managerResult.report.nextSteps],
@@ -108,7 +129,15 @@ export default function TasksPanel({ projectId, tasks, canEdit, onChange }: { pr
                 <h3 className="font-semibold mb-1">{title}</h3>
                 <ul className="list-disc ps-5 space-y-1 text-muted-foreground">{items.map((item, index) => <li key={index}>{item}</li>)}</ul>
               </section>)}
-              <p className="text-xs text-muted-foreground">This is a manager analysis, not a claim that code, tests or external actions were executed. The report is saved in the Execution Gateway.</p>
+              {managerResult.report.recommendedDispatches.length > 0 && <section className="rounded-xl border p-3 space-y-3">
+                <div><h3 className="font-semibold">Proposed tool actions</h3><p className="text-xs text-muted-foreground">Nothing runs automatically. Each action below needs your separate approval and is sent only to plugins approved for sensitive data.</p></div>
+                {managerResult.report.recommendedDispatches.map((action, index) => <div key={index} className="flex flex-col gap-2 border-t pt-3">
+                  <div className="flex items-center justify-between gap-2"><span className="text-xs font-mono rounded bg-secondary px-2 py-1">{action.capability}</span><Button size="sm" onClick={() => approveDispatch(action, index)} disabled={dispatchingIndex !== null || !!dispatchOutcomes[index]}>{dispatchingIndex === index ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}Approve & dispatch</Button></div>
+                  <p>{action.task}</p><p className="text-xs text-muted-foreground">{action.rationale}</p>
+                  {dispatchOutcomes[index] && <p className="text-xs font-medium">{dispatchOutcomes[index]}</p>}
+                </div>)}
+              </section>}
+              <p className="text-xs text-muted-foreground">This manager analysis does not claim that code or tests were executed. Tool actions are separate and run only after you approve them. The report is saved in the Execution Gateway.</p>
             </div> : <p className="text-sm text-muted-foreground">No report was produced. Check the execution log for the failure details.</p>}
           <DialogFooter><Button variant="outline" onClick={() => setManagerOpen(false)} disabled={managerBusy}>Close</Button></DialogFooter>
         </DialogContent>
