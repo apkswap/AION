@@ -15,7 +15,7 @@ Adaptive discovery interview, decision tracking, versioned project documents, CE
 
 Before anyone signs in, set the server-side environment variable `AION_BOOTSTRAP_OWNER_EMAIL` to the exact email address that must own AION. AION will not promote the first visitor to CEO. Without this setting, the app fails closed until an administrator configures the owner.
 
-Prefer local models. Cloud model sources are excluded unless the CEO explicitly enables project-data sharing. Imported GitHub skills start disabled and cannot receive sensitive data. Review a skill before enabling it.
+Prefer local models. Cloud model sources are excluded unless the CEO explicitly enables project-data sharing. Paid models are blocked by default and require the server-side `AION_ALLOW_PAID_MODELS=true` switch after explicit approval. Imported GitHub skills start disabled and cannot receive sensitive data. Review a skill before enabling it.
 
 ## Development and verification
 
