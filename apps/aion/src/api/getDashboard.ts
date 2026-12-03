@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { createEndpoint } from 'zitejs/backend';
 import { zite } from 'zitejs/db';
+import { getRole } from '../server/aion';
 
 const num = (v: unknown) => Number(v ?? 0);
 
