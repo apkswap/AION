@@ -1,9 +1,36 @@
 # AION
 
-The CEO console for an AI-managed company. The CEO gives MASTER AI an objective; MASTER AI runs a structured discovery interview, records every answer in a decision log (Confirmed / Proposed / Assumed / Open), and drafts a versioned Project Brief, HANDOFF.md and Task Plan. Trusted reviewers read and comment; only the CEO approves, and each approval binds to one exact document version.
+AION is the CEO-facing AI operations console. Its original source is a React/Vite application with a Zite-backed API and database.
 
-Phase 01 is documents only — no external actions. The visual system is AION-owned; no MeAlpha Pro product or code is part of this source. The discovery interview is AI-driven: MASTER AI adapts each question to the CEO's previous answers, logs decisions as it goes, and proposes the task plan. The model is chosen on the **Models** page: any number of sources (Ollama, LM Studio or any OpenAI-compatible service), tried in priority order per role; cloud models never receive project data unless the CEO allows it. Without one, a fixed question script is used.
+## Implemented in this source
 
-**Plugins:** any tool can be connected — HTTP services on the CEO's own server (via the adapter in `server-kit/`) or written skills such as ECC imported from GitHub. A gateway picks the plugin by capability, keeps sensitive work on approved plugins only, falls back in priority order, and logs every run with its evidence.
+- MASTER AI discovery interview with adaptive model-driven questions, a decision log (Confirmed / Proposed / Assumed / Open), and versioned Project Brief, HANDOFF.md and Task Plan documents.
+- CEO/reviewer roles, version-specific document approval, project/task tracking and reviewer comments.
+- Model registry for OpenAI-compatible endpoints. Local models are eligible by default; cloud models receive project data only when the CEO explicitly opts in.
+- Plugin gateway with capability routing, priority fallback, sensitive-data allowlisting, per-dispatch idempotency keys and stored execution evidence.
+- Execution Gateway with a graph, node inspector, event timeline, retry and Markdown report export.
+- GitHub skill import, now restricted to HTTPS raw GitHub files; imported skills are disabled and cannot receive sensitive data until reviewed.
 
-**Interface:** dark-first operations console (light theme optional) with a collapsible sidebar and a top bar showing real model, tool, run and approval status. The **Execution Gateway** draws each dispatched task as a graph — request, router, every tool attempt and fallback, response check, result — built only from recorded runs, with a node inspector, event timeline, retry and report export.
+## Security baseline added to the original source
+
+- CEO privileges are no longer granted to the first person who signs in. The administrator must set `AION_BOOTSTRAP_OWNER_EMAIL` to the exact owner email before initial use.
+- Sensitive plugin execution remains CEO-only and only uses plugins explicitly marked as allowed for sensitive data.
+- Execution history and request/response evidence are CEO-only.
+- Plugin URLs require HTTPS; HTTP is accepted only for loopback services.
+- Missing configured plugin secrets fail closed.
+- Plugin responses are time- and size-bounded; each dispatch receives a fresh idempotency key.
+- The server-kit adapter requires a 32-character key, executes fixed argv with `shell: false`, and applies request/output/time/concurrency/cache limits.
+- Docker publishes the adapter on host loopback only.
+
+## Current platform boundary
+
+The source still depends on `zitejs/api`, `zitejs/db` and Zite-managed authentication/storage. It is not yet a standalone/offline Windows desktop application. The local-first Tauri/SQLite migration, specialist-agent handoffs, PC/VPS workers and voice pipeline are separate unfinished phases; they must be built against this source rather than replacing it with an unrelated demo.
+
+## Setup requirements
+
+1. Configure the Zite server environment variable `AION_BOOTSTRAP_OWNER_EMAIL` before first login.
+2. Configure at least one model source. Prefer a local Ollama or LM Studio endpoint. A cloud model is eligible only with an explicit project-data opt-in.
+3. For each HTTP plugin, configure its server-side secret and use HTTPS (or loopback HTTP for local development).
+4. For a self-hosted adapter, use `apps/aion/server-kit/README.md` and generate a unique `AION_KEY` of at least 32 characters.
+
+The standalone adapter regression suite runs with `npm run test:adapter`.
