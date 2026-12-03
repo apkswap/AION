@@ -53,7 +53,7 @@ export default function ModelDialog({ open, initial, onClose, onSaved }: { open:
               <SelectContent><SelectItem value="Local">Local — my PC / VPS</SelectItem><SelectItem value="Cloud">Cloud provider</SelectItem></SelectContent>
             </Select></div>
           <div className="space-y-2"><Label>Used for</Label>
-            {['Interview', 'Planning'].map((r) => <label key={r} className="flex items-center gap-2 text-sm"><Checkbox checked={(m.roles ?? []).includes(r)} onCheckedChange={() => toggleRole(r)} />{r === 'Interview' ? 'Discovery interview' : 'Task planning'}</label>)}
+            {['Interview', 'Planning', 'Execution'].map((r) => <label key={r} className="flex items-center gap-2 text-sm"><Checkbox checked={(m.roles ?? []).includes(r)} onCheckedChange={() => toggleRole(r)} />{r === 'Interview' ? 'Discovery interview' : r === 'Planning' ? 'Task planning' : 'Specialist manager execution'}</label>)}
           </div>
           {cloud && <div className="sm:col-span-2 rounded-xl border border-[hsl(var(--warning))]/40 bg-[hsl(var(--warning))]/10 p-3 space-y-2 text-sm">
             <label className="flex items-center justify-between gap-3">Allow project data to be sent to this provider<Switch checked={!!m.allowProjectData} onCheckedChange={(v) => set('allowProjectData', v)} /></label>
