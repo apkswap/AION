@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { zite } from 'zitejs/db';
-import { projectData } from '../server/aion';
+import { getRole, projectData } from '../server/aion';
 import { interviewTotal } from '../server/interview';
 
 const dec = z.object({ id: z.string(), title: z.string(), status: z.string(), category: z.string(), detail: z.string() });
