@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
+import { executionReport, loadExecutionHistory, saveExecutionHistory, upsertExecutionHistory, type ExecutionRecord } from "./execution-history";
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import "./style.css";
 
@@ -67,6 +68,10 @@ function App() {
   const [error, setError] = useState("");
   const [running, setRunning] = useState(false);
   const [selectedNode, setSelectedNode] = useState("coordinator");
+  const [history, setHistory] = useState<ExecutionRecord[]>([]);
+  const [historyReady, setHistoryReady] = useState(false);
+  const [historyQuery, setHistoryQuery] = useState("");
+  const [historyFilter, setHistoryFilter] = useState<"all" | "running" | "complete" | "error">("all");
   const t = copy[language];
   const desktop = isTauri();
   const stage = [...events].reverse().find((item): item is Extract<WorkerEvent, {type:"stage"}> => item.type === "stage")?.stage;
@@ -93,6 +98,15 @@ function App() {
   const selected = nodes.find(node => node.id === selectedNode) ?? nodes[1];
 
   useEffect(() => {
+    setHistory(loadExecutionHistory(window.localStorage));
+    setHistoryReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (historyReady) saveExecutionHistory(history, window.localStorage);
+  }, [history, historyReady]);
+
+  useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = language === "fa" ? "rtl" : "ltr";
     document.documentElement.dataset.theme = theme;
@@ -101,16 +115,65 @@ function App() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (running || !objective.trim() || !desktop) return;
+    const now = new Date().toISOString();
+    const runId = crypto.randomUUID();
+    const record: ExecutionRecord = {
+      id: runId, objective: objective.trim(), language, modelId: modelID,
+      status: "running", createdAt: now, updatedAt: now, events: [],
+    };
+    setHistory(previous => upsertExecutionHistory(previous, record));
+    const updateRecord = (patch: Partial<ExecutionRecord>) => {
+      setHistory(previous => {
+        const current = previous.find(item => item.id === runId) ?? record;
+        return upsertExecutionHistory(previous, { ...current, ...patch, updatedAt: new Date().toISOString() });
+      });
+    };
     setEvents([]); setResult(""); setError(""); setRunning(true); setView("gateway");
     const onEvent = new Channel<WorkerEvent>((message) => {
-      if (message.type === "result") setResult(message.text);
-      else if (message.type === "error") setError(message.message);
-      else setEvents(previous => [...previous, message]);
+      if (message.type === "result") {
+        setResult(message.text);
+        updateRecord({ status: "complete", result: message.text });
+        return;
+      }
+      if (message.type === "error") {
+        setError(message.message);
+        updateRecord({ status: "error", error: message.message });
+        return;
+      }
+      setEvents(previous => [...previous, message]);
+      setHistory(previous => {
+        const current = previous.find(item => item.id === runId) ?? record;
+        return upsertExecutionHistory(previous, {
+          ...current, events: [...current.events, message], updatedAt: new Date().toISOString(),
+        });
+      });
     });
-    try { await invoke("plan_mission", { objective, language, modelId: modelID, onEvent }); }
-    catch (reason) { setError(previous => previous || String(reason)); }
-    finally { setRunning(false); }
+    try {
+      await invoke("plan_mission", { objective: objective.trim(), language, modelId: modelID, onEvent });
+    } catch (reason) {
+      const message = String(reason);
+      setError(previous => previous || message);
+      updateRecord({ status: "error", error: message });
+    } finally {
+      setRunning(false);
+    }
   }
+
+  function openHistoryRecord(record: ExecutionRecord) {
+    setObjective(record.objective);
+    setModel(record.modelId);
+    setEvents(record.events.filter((item): item is Exclude<WorkerEvent, { type: "result" | "error" }> => item.type !== "result" && item.type !== "error"));
+    setResult(record.result ?? "");
+    setError(record.error ?? "");
+    setView("gateway");
+    setSelectedNode("coordinator");
+  }
+
+  const visibleHistory = history.filter(record =>
+    (historyFilter === "all" || record.status === historyFilter) &&
+    (record.objective.toLocaleLowerCase().includes(historyQuery.toLocaleLowerCase()) ||
+      record.id.toLocaleLowerCase().includes(historyQuery.toLocaleLowerCase()))
+  );
 
   const nav: {id:View; label:string; icon:string}[] = [
     {id:"overview",label:t.overview,icon:"◫"}, {id:"gateway",label:t.gateway,icon:"⌘"},
@@ -186,6 +249,29 @@ function App() {
               {!session&&!tools.length&&<p className="muted">{t.selectNode}</p>}
             </aside>
           </div>
+          <section className="panel history-panel">
+            <div className="section-title"><div><span className="eyebrow">PERSISTED LOCAL RUNS</span><h2>{language==="fa"?"تاریخچه اجراها":"Execution history"}</h2></div><span className="count-pill">{visibleHistory.length}</span></div>
+            <div className="history-toolbar">
+              <input aria-label={language==="fa"?"جست‌وجوی تاریخچه":"Search history"} placeholder={language==="fa"?"جست‌وجو در هدف یا شناسه اجرا…":"Search objective or execution ID…"} value={historyQuery} onChange={event=>setHistoryQuery(event.target.value)}/>
+              <select aria-label={language==="fa"?"فیلتر وضعیت":"Filter status"} value={historyFilter} onChange={event=>setHistoryFilter(event.target.value as typeof historyFilter)}>
+                <option value="all">{language==="fa"?"همه وضعیت‌ها":"All statuses"}</option>
+                <option value="running">{language==="fa"?"در حال اجرا":"Running"}</option>
+                <option value="complete">{language==="fa"?"تکمیل‌شده":"Completed"}</option>
+                <option value="error">{language==="fa"?"ناموفق":"Failed"}</option>
+              </select>
+            </div>
+            {visibleHistory.length===0?<p className="muted">{language==="fa"?"هنوز سابقه‌ای ذخیره نشده است. اجراهای بعدی به‌صورت محلی نگهداری می‌شوند.":"No saved runs yet. New executions are stored locally on this device."}</p>:
+              <div className="history-list">{visibleHistory.map(record=><article className="history-item" key={record.id}>
+                <button className="history-open" onClick={()=>openHistoryRecord(record)}>
+                  <strong>{record.objective}</strong>
+                  <small dir="ltr">{record.modelId} · {new Date(record.createdAt).toLocaleString(language==="fa"?"fa-IR":"en-US")}</small>
+                  <code>{record.id}</code>
+                </button>
+                <span className={`history-status ${record.status}`}>{language==="fa"?({running:"در حال اجرا",complete:"موفق",error:"ناموفق"} as const)[record.status]:record.status}</span>
+                <button className="history-action" onClick={()=>{setObjective(record.objective);setModel(record.modelId);setView("planner");}}>{language==="fa"?"تکرار مأموریت":"Retry"}</button>
+                <button className="history-action" onClick={()=>{const blob=new Blob([executionReport(record)],{type:"text/markdown;charset=utf-8"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=`aion-run-${record.id}.md`;link.click();URL.revokeObjectURL(url);}}>{language==="fa"?"گزارش MD":"Export MD"}</button>
+              </article>)}</div>}
+          </section>
           <div className="lower-grid">
             <section className="panel event-panel"><div className="section-title"><h2>{t.timeline}</h2><span className="count-pill">{events.length}</span></div>
               {events.length===0?<p className="muted">{t.empty}</p>:<ol className="event-list">{events.map((item,index)=><li key={index}><i/>{item.type==="stage"?t.stages[item.stage]:item.type==="session"?t.session:item.type==="tool"?t.toolName+" · "+item.name:item.type==="error"?item.message:t.result}<time>{String(index+1).padStart(2,"0")}</time></li>)}</ol>}
