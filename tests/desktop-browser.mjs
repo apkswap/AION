@@ -14,7 +14,7 @@ try {
   await page.getByRole("button", { name: /هماهنگ‌کننده/ }).click();
   await page.getByRole("heading", { name: "بازرس اجرا" }).waitFor();
   assert.equal(await page.locator("html").getAttribute("dir"), "rtl");
-  await page.getByRole("button", { name: "EN" }).click();
+  await page.getByRole("button", { name: "EN", exact: true }).click();
   await page.getByRole("heading", { name: "Execution Gateway", level: 1 }).waitFor();
   assert.equal(await page.locator("html").getAttribute("dir"), "ltr");
   await page.getByRole("button", { name: "Toggle theme" }).click();
