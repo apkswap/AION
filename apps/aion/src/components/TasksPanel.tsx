@@ -15,7 +15,7 @@ import Confirm from './Confirm';
 import { errMsg } from '../lib/me';
 
 type T = GetProjectOutputType['tasks'][0];
-const TEAMS = ['Executive', 'Product', 'Engineering', 'Research', 'Operations'];
+const TEAMS = ['Executive', 'Product', 'Engineering', 'Research', 'Security', 'Operations', 'Quality'];
 const STATUSES = ['Todo', 'In Progress', 'Blocked', 'Done'];
 
 export default function TasksPanel({ projectId, tasks, canEdit, onChange }: { projectId: string; tasks: T[]; canEdit: boolean; onChange: () => Promise<unknown> }) {
