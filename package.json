@@ -7,7 +7,8 @@
     "packages/*"
   ],
   "scripts": {
-    "typecheck": "zitejs check"
+    "typecheck": "zitejs check",
+    "test:adapter": "node --test apps/aion/server-kit/adapter.test.mjs"
   },
   "dependencies": {
     "zitejs": "0.10.41"
