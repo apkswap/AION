@@ -2040,6 +2040,11 @@
                   "value": "woTV",
                   "label": "No Plugin",
                   "color": "gray"
+                },
+                {
+                  "value": "mjHt",
+                  "label": "Analyzed",
+                  "color": "blue"
                 }
               ],
               "disableColors": false

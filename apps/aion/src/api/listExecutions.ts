@@ -53,7 +53,7 @@ export default createEndpoint({
         request: requestText.slice(0, 3000), response: String(x.response ?? '').slice(0, 6000) });
       e.endedAt = created;
       e.totalMs += dur;
-      e.status = status === 'Success' ? 'Success' : status === 'No Plugin' ? 'No Plugin' : e.status === 'Success' ? 'Success' : 'Failed';
+      e.status = status === 'Analyzed' ? 'Analyzed' : status === 'Success' ? 'Success' : status === 'No Plugin' ? 'No Plugin' : e.status === 'Success' ? 'Success' : e.status === 'Analyzed' ? 'Analyzed' : 'Failed';
     }
     return { executions: out.reverse().slice(0, 200) };
   },

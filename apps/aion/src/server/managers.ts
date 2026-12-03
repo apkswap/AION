@@ -113,7 +113,7 @@ Only recommend a dispatch when a matching capability exists in availableCapabili
       record: {
         task: task.title ?? '',
         capability: 'manager-execution',
-        status: 'Success',
+        status: 'Analyzed',
         attempt: 1,
         sensitive: true,
         idempotencyKey,

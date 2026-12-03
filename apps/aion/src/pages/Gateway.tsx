@@ -13,7 +13,7 @@ import GatewayGraph, { stateStyle } from '../components/GatewayGraph';
 import NodeInspector from '../components/NodeInspector';
 import DispatchDialog from '../components/DispatchDialog';
 
-const execState = (s: string): NodeState => (s === 'Success' ? 'Completed' : 'Failed');
+const execState = (s: string): NodeState => (s === 'Success' || s === 'Analyzed' ? 'Completed' : 'Failed');
 
 export default function Gateway() {
   const isCeo = useMe().role === 'CEO';
@@ -62,7 +62,7 @@ export default function Gateway() {
           <div className="p-3 space-y-2 border-b">
             <div className="relative"><Search className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search executions" className="h-8 ps-8 text-xs" /></div>
             <Select value={status} onValueChange={setStatus}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="Success">Success</SelectItem><SelectItem value="Failed">Failed</SelectItem><SelectItem value="No Plugin">No tool available</SelectItem></SelectContent></Select>
+              <SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="Success">Success</SelectItem><SelectItem value="Analyzed">Manager analysis</SelectItem><SelectItem value="Failed">Failed</SelectItem><SelectItem value="No Plugin">No tool available</SelectItem></SelectContent></Select>
           </div>
           <div className="flex-1 overflow-y-auto">
             {!list ? <div className="p-3 space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14" />)}</div>
@@ -84,7 +84,7 @@ export default function Gateway() {
                 <div className="text-xs text-muted-foreground">{exec.project || 'No project'} · {exec.sensitive ? 'Sensitive' : 'Standard'} · {exec.totalMs} ms tool time</div></div>
               <div className="relative"><Search className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-muted-foreground" /><Input value={nodeQ} onChange={(e) => setNodeQ(e.target.value)} placeholder="Find node" className="h-8 w-40 ps-8 text-xs" /></div>
               <div className="flex gap-1.5">
-                {isCeo && exec.status !== 'Success' && <Button size="sm" variant="outline" className="gap-1.5 h-8" onClick={retry} disabled={busy}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}Retry</Button>}
+                {isCeo && exec.status !== 'Success' && exec.status !== 'Analyzed' && <Button size="sm" variant="outline" className="gap-1.5 h-8" onClick={retry} disabled={busy}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}Retry</Button>}
                 <Button size="sm" variant="outline" className="gap-1.5 h-8" onClick={exportReport}><Download className="h-3.5 w-3.5" />Report</Button>
               </div>
             </div>
