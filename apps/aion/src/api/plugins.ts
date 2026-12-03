@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { zite } from 'zitejs/db';
-import { getRole, requireCeo } from '../server/aion';
+import { requireCeo } from '../server/aion';
 
 const plugin = z.object({
   id: z.string(), name: z.string(), kind: z.string(), baseUrl: z.string(), description: z.string(), capabilities: z.array(z.string()),
@@ -14,7 +14,7 @@ export default createEndpoint({
   inputSchema: z.object({ action: z.enum(['list', 'save', 'delete']), plugin: plugin.partial().optional(), id: z.string().optional() }),
   outputSchema: z.object({ plugins: z.array(plugin) }),
   execute: async ({ input, context }) => {
-    await getRole(context.user);
+    await requireCeo(context.user);
     if (input.action === 'delete' && input.id) { await requireCeo(context.user); await zite.aionPlugins.delete({ id: input.id }); }
     if (input.action === 'save' && input.plugin) {
       await requireCeo(context.user);
