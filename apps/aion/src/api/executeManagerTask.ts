@@ -20,6 +20,7 @@ export default createEndpoint({
       risks: item,
       blockers: item,
       nextSteps: item,
+      recommendedDispatches: z.array(z.object({ capability: z.string(), task: z.string(), rationale: z.string() })),
       acceptanceMet: z.boolean(),
     }),
   }),
