@@ -92,6 +92,11 @@ Only recommend a dispatch when a matching capability exists in availableCapabili
     // This manager step does not run tools or tests, so it cannot certify task completion.
     const report: ManagerReport = {
       ...parsedReport,
+      // Never show a proposed dispatch unless a matching sensitive-approved plugin exists.
+      recommendedDispatches: parsedReport.recommendedDispatches
+        .filter((action) => availableCapabilities.includes(action.capability))
+        .slice(0, 3),
+      // This analysis does not execute tools or tests, so it cannot certify task completion.
       acceptanceMet: false,
       risks: parsedReport.acceptanceMet
         ? [...parsedReport.risks, 'Acceptance was not certified: this manager analysis did not execute verification tools.'].slice(0, 12)
