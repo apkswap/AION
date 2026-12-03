@@ -6,13 +6,40 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: windows-2022
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Extract AION.rar into an isolated source-inspection branch
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $archive = Join-Path $PWD 'AION.rar'
+          if (-not (Test-Path $archive)) { throw 'AION.rar is not present in the PR merge checkout.' }
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip/7z.exe'
+          if (-not (Test-Path $sevenZip)) {
+            choco install 7zip.install --yes --no-progress
+            $sevenZip = Join-Path $env:ProgramFiles '7-Zip/7z.exe'
+          }
+          if (-not (Test-Path $sevenZip)) { throw '7-Zip was not available after installation.' }
+          $target = Join-Path $env:RUNNER_TEMP 'aion-rar-extracted'
+          New-Item -ItemType Directory -Force $target | Out-Null
+          & $sevenZip x $archive "-o$target" -y
+          if ($LASTEXITCODE -ne 0) { throw "AION.rar extraction failed with code $LASTEXITCODE" }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch --orphan inspection/aion-rar-extracted-2026-12-03
+          git rm -rf . 2>$null
+          $destination = Join-Path $PWD 'source/AION'
+          New-Item -ItemType Directory -Force $destination | Out-Null
+          Get-ChildItem -LiteralPath $target -Force | Copy-Item -Destination $destination -Recurse -Force
+          git add -A
+          git commit -m 'Extract uploaded AION.rar for source inspection'
+          git push origin HEAD:refs/heads/inspection/aion-rar-extracted-2026-12-03 --force
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.3'
