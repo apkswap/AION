@@ -18,3 +18,14 @@
 An earlier run on Ollama 0.6.8 reached the session but timed out. Qwen3 4B was downloaded and executed the read in an intermediate build, but its final response timed out on this host. Qwen3 0.6B is the verified default. An intermediate run on 0.40.19 successfully read the file and returned an English answer for a Persian request. The final implementation localizes the ECC output format and rejects Persian requests when the result contains no Persian-script text.
 
 Measured inputs include 228,056 bytes of Linux-built frontend assets, a 215,845,040-byte Linux OpenCode binary and a 522,640,096-byte optional Qwen3 0.6B weight blob. These measurements do not represent the Windows installation.
+
+
+## Windows CI follow-up — 2026-12-03
+
+The latest completed Windows x64 run (run 20) installed dependencies successfully, then passed 4 of 5 Node tests. The real OpenCode integration test timed out at 110 seconds. Its captured fixture transcript showed that OpenCode exposed the `read` tool but denied the read operation because the configured path-specific permission exceptions were not effective in the pinned Windows runtime.
+
+A follow-up change replaces those fragile path-specific exceptions with a narrow `read: allow` permission inside a newly-created, empty temporary workspace. All other OpenCode permissions remain denied, and the only enabled tool in the first prompt is the built-in read tool. The workspace is created for one run and removed in the runtime cleanup path. This change is committed on the draft PR branch but has **not yet passed a new Windows run**.
+
+The failed run did not reach TypeScript/Vite build, Playwright UI tests, Tauri packaging, installer smoke tests, or artifact publication. No Windows installer is available yet.
+
+The same run reported two critical npm audit findings. The checked lockfile contains `cross-spawn@7.0.6` as a transitive dependency of `@opencode-ai/sdk@1.19.6`. That version is within the affected range for GHSA-ghv9-86vm-4v8m / CVE-2026-137199; the advisory lists `7.1.0` as the fixed 7.x line. The second critical finding has not yet been identified from the available CI output. Do not treat the dependency audit as clean until a complete `npm audit --json` report is reviewed and the resolved dependency tree is updated and re-audited.
