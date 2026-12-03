@@ -57,11 +57,20 @@ function streamResponse(res, model, delta, finishReason) {
 
 test("real OpenCode runs ECC planner and executes a real read with a deterministic model fixture", { timeout: 90000 }, async (t) => {
   let sawEvidence = false;
+  let requestedRead = false;
+  let finished = false;
+  const progress = [];
+  t.signal.addEventListener("abort", () => {
+    if (!finished) {
+      t.diagnostic(`OpenCode fixture progress: ${progress.join(" → ") || "no events"}`);
+    }
+  }, { once: true });
   const endpoint = await listen(t, async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const input = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     const messages = input.messages;
+    progress.push(`model request (${messages.length} messages)`);
     const user = messages.find((message) =>
       message.role === "user" && typeof message.content === "string" &&
       message.content.includes("First call the read tool"));
@@ -76,23 +85,41 @@ test("real OpenCode runs ECC planner and executes a real read with a determinist
     }
     const toolResult = messages.find((message) =>
       message.role === "tool" && JSON.stringify(message.content).includes("Available worker: local PC"));
+    if (!toolResult && requestedRead) {
+      const lastMessage = messages.at(-1);
+      progress.push(`last message after read: ${JSON.stringify(lastMessage?.content).slice(0, 2500)}`);
+    }
     if (toolResult) {
       sawEvidence = true;
       streamResponse(res, input.model, { content: "Create a pytest project. Accept when pytest exits successfully." }, "stop");
       return;
     }
-    const filePath = user.content.match(/absolute file path: (.+)/)[1];
+    if (requestedRead) {
+      progress.push("constraint read did not return expected evidence");
+      streamResponse(res, input.model, { content: "The constraint file was not read." }, "stop");
+      return;
+    }
+    requestedRead = true;
+    progress.push("requested read");
+    const match = user.content.match(/workspace-relative path: ([^\s]+)/);
+    assert.ok(match, "Planner prompt must use a workspace-relative evidence path.");
+    const filePath = match[1];
+    assert.equal(filePath, "mission-constraints.txt");
     streamResponse(res, input.model, {
       tool_calls: [{ index: 0, id: "call_read", type: "function", function: { name: "read", arguments: JSON.stringify({ filePath }) } }],
     }, "tool_calls");
   });
   const events = [];
-  const workflow = createWorkflow({ binary, ollamaEndpoint: endpoint, emit: (event) => events.push(event) });
-  const { result } = await workflow.invoke({ objective: "Plan a pytest project", language: "en" });
+  const workflow = createWorkflow({ binary, ollamaEndpoint: endpoint, emit: (event) => {
+    progress.push(event.stage ?? event.type);
+    events.push(event);
+  } });
+  const { result } = await workflow.invoke({ objective: "Plan a pytest project", language: "en" }, { signal: t.signal });
   assert.equal(sawEvidence, true);
   assert.match(result.text, /pytest/);
   assert.ok(result.sessionId.startsWith("ses"));
   assert.ok(events.some((event) => event.type === "tool" && event.name === "read"));
   assert.deepEqual(events.filter((event) => event.type === "stage").map((event) => event.stage),
     ["brief", "policy", "execute", "verify"]);
+  finished = true;
 });

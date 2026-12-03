@@ -6,7 +6,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { createOpencodeClient } from "@opencode-ai/sdk/v2";
+import { createOpencodeClient } from "@opencode-ai/sdk/v2/client";
 import { createGateway } from "./gateway.mjs";
 
 const EVIDENCE_FILE = "mission-constraints.txt";
@@ -31,7 +31,10 @@ async function stopChild(child) {
   await closed;
 }
 
-export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, plannerURL = PLANNER }) {
+export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, plannerURL = PLANNER, signal }) {
+  const deadline = AbortSignal.timeout(190000);
+  const timeout = signal ? AbortSignal.any([signal, deadline]) : deadline;
+  timeout.throwIfAborted();
   const root = await mkdtemp(join(tmpdir(), "aion-"));
   const workspace = join(root, "workspace");
   const home = join(root, "home");
@@ -58,7 +61,6 @@ export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, p
 `
       : upstreamPlanner;
     const selection = `${model.providerID}/${model.modelID}`;
-    const evidencePattern = evidence.replaceAll("\\", "/");
     const config = {
       enabled_providers: [model.providerID],
       model: selection,
@@ -70,9 +72,24 @@ export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, p
       lsp: false,
       formatter: false,
       compaction: { auto: false },
+      // OpenCode 1.19.6 uses the V1 permission schema.
+      // Keep only the evidence file readable; hide every other tool from this agent.
       permission: {
-        "*": "deny",
-        read: { "*": "deny", [EVIDENCE_FILE]: "allow", [evidencePattern]: "allow", [evidencePattern.replace(/^\/+/, "")]: "allow" },
+        read: {
+          "*": "deny",
+          [EVIDENCE_FILE]: "allow",
+        },
+        edit: "deny",
+        bash: "deny",
+        glob: "deny",
+        grep: "deny",
+        list: "deny",
+        task: "deny",
+        todowrite: "deny",
+        question: "deny",
+        webfetch: "deny",
+        websearch: "deny",
+        external_directory: "deny",
       },
       agent: {
         planner: {
@@ -80,6 +97,10 @@ export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, p
           steps: 4,
           description: "ECC 2.2.3 implementation planner",
           prompt: planner + "\nPlan only. Never modify files or execute commands. Use the supplied constraint file as evidence.",
+          tools: {
+            "*": false,
+            read: true,
+          },
         },
       },
       provider: {
@@ -134,17 +155,17 @@ export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, p
       if (startupError) throw startupError;
       if (child.exitCode !== null) break;
       const response = await fetch(`${baseUrl}/global/health`, {
-        headers, signal: AbortSignal.timeout(300),
+        headers, signal: AbortSignal.any([timeout, AbortSignal.timeout(300)]),
       }).catch(() => undefined);
       if (response?.ok && (await response.json()).healthy === true) {
         ready = true;
         break;
       }
-      await delay(100);
+      await delay(100, undefined, { signal: timeout });
     }
     if (!ready) throw new Error("OpenCode did not become ready.");
     const client = createOpencodeClient({ baseUrl, directory: workspace, headers, throwOnError: true });
-    const { data: session } = await client.session.create({ title: "AION · ECC planner" });
+    const { data: session } = await client.session.create({ title: "AION · ECC planner" }, { signal: timeout });
     emit({ type: "session", sessionId: session.id, agent: "planner", model: selection });
     const completedTools = new Set();
     function observe(part) {
@@ -154,14 +175,13 @@ export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, p
       emit({ type: "tool", name: part.tool, status: part.state.status });
     }
 
-    const subscription = await client.event.subscribe({}, { signal: abortEvents.signal });
+    const subscription = await client.event.subscribe({}, { signal: AbortSignal.any([abortEvents.signal, timeout]) });
     consumeEvents = (async () => {
       for await (const event of subscription.stream) {
         if (event.type === "message.part.updated") observe(event.properties.part);
       }
     })().catch(() => undefined);
 
-    const timeout = AbortSignal.timeout(190000);
     async function prompt(text, tools, system) {
       const { data: answer } = await client.session.prompt({
         sessionID: session.id,
@@ -178,8 +198,8 @@ export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, p
       return answer;
     }
 
-    await prompt(`Call the read tool now. First call the read tool on this absolute file path: ${evidence}
-Pass the path exactly as the filePath argument. Reply only after invoking the tool. /no_think`);
+    await prompt(`Call the read tool now. First call the read tool using this workspace-relative path: ${EVIDENCE_FILE}
+Pass the path exactly as the filePath argument. Do not use an absolute path. Reply only after invoking the tool. /no_think`);
     const { data: history } = await client.session.messages({ sessionID: session.id }, { signal: timeout });
     const parts = history.flatMap((message) => message.parts);
     for (const part of parts) observe(part);
