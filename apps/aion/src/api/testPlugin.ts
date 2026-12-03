@@ -12,7 +12,7 @@ export default createEndpoint({
     await requireCeo(context.user);
     const p = await zite.aionPlugins.findOne({ id: input.id });
     if (!p) throw new ZiteError({ code: 'NOT_FOUND', message: 'nf', userFacingMessage: 'Plugin not found.' });
-    if (p.kind === 'Skill') return { online: true, message: 'Skills run inside AION and are always available.', capabilities: p.capabilities ?? [] };
+    if (p.kind === 'Skill') return { online: p.enabled === true, message: p.enabled === true ? 'Skill is enabled; its instructions are available to matching plugin dispatches.' : 'Skill is disabled. Review it and enable it explicitly before use.', capabilities: p.capabilities ?? [] };
     const base = baseOf(p);
     let online = false, message = '', caps = p.capabilities ?? [], manifest = p.manifest ?? '', description = p.description ?? '';
     try {
