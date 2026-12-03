@@ -9,7 +9,7 @@ AION is the CEO-facing AI operations console. Its original source is a React/Vit
 - Model registry for OpenAI-compatible endpoints. Local models are eligible by default; cloud models receive project data only when the CEO explicitly opts in. Paid model sources are blocked unless the owner explicitly sets `AION_ALLOW_PAID_MODELS=true` in the server environment.
 - Plugin gateway with capability routing, priority fallback, sensitive-data allowlisting, per-dispatch idempotency keys and stored execution evidence.
 - Execution Gateway with a graph, node inspector, event timeline, retry and Markdown report export.
-- Specialist managers for Executive, Product, Engineering, Research, Security, Operations and Quality teams. A CEO can run a manager analysis on a task; it uses the dedicated Execution model role, checks task dependencies, returns a structured evidence/risk/next-step report and records the run. Manager analysis does not claim to execute tools or mark tasks complete.
+- Specialist managers for Executive, Product, Engineering, Research, Security, Operations and Quality teams. A CEO can run a manager analysis on a task; it uses the dedicated Execution model role, checks task dependencies, returns a structured evidence/risk/next-step report and records the run. It may propose actions only from plugins approved for sensitive data; each dispatch requires a separate CEO click. Manager analysis does not claim to execute tools or mark tasks complete.
 - GitHub skill import, now restricted to HTTPS raw GitHub files; imported skills are disabled and cannot receive sensitive data until reviewed.
 
 ## Security baseline added to the original source
