@@ -106,7 +106,7 @@ ${open.map((d) => `- ${d.title}`).join('\n') || '- None outstanding'}
 ${list(ds, 'Confirmed')}
 
 ## 3. Current implementation audit
-No prior implementation supplied — AION starts from scratch. The UI follows the MeAlpha Pro design system (verified from source).
+AION source inventory: React/Vite console, AI-driven discovery interview, decision log, versioned project documents, plugin gateway, model registry and execution history. The current backend is Zite-coupled; local-first desktop persistence and standalone runtime migration remain separate delivery work. No MeAlpha Pro product or source is part of this project.
 
 ## 4. Organization design and approval boundaries
 - **CEO** — gives objectives, answers questions, sole approver of documents and consequential actions.
