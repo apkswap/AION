@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { zite } from 'zitejs/db';
 import { requireCeo } from '../server/aion';
 
@@ -10,7 +10,6 @@ export default createEndpoint({
   execute: async ({ input, context }) => {
     await requireCeo(context.user);
     if (input.action !== 'list') {
-      await requireCeo(context.user);
       if (input.action === 'delete' && input.id) await zite.aionMembers.delete({ id: input.id });
       if (input.action === 'save' && input.email) {
         const email = input.email.trim().toLowerCase();
