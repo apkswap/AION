@@ -1,0 +1,55 @@
+name: Inspect uploaded AION source archive
+
+on:
+  push:
+    branches:
+      - inspection/aion-rar-extract-2026-12-03
+    paths:
+      - .github/workflows/inspect-aion-source.yml
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract AION.rar
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v 7z >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y p7zip-full
+          fi
+          mkdir -p /tmp/aion-source
+          7z x -y AION.rar -o/tmp/aion-source
+          {
+            echo "# AION.rar inspection"
+            echo
+            echo "- Archive: AION.rar"
+            echo "- Extracted file count: $(find /tmp/aion-source -type f | wc -l)"
+            echo "- Total bytes: $(du -sb /tmp/aion-source | cut -f1)"
+            echo
+            echo "## File inventory"
+            find /tmp/aion-source -type f -printf '%P\t%s bytes\n' | sort
+            echo
+            echo "## Project manifests"
+            find /tmp/aion-source -type f \( -name package.json -o -name Cargo.toml -o -name tauri.conf.json -o -name pyproject.toml -o -name requirements.txt \) -print
+          } > /tmp/aion-source/INSPECTION-REPORT.md
+          for f in $(find /tmp/aion-source -type f \( -name package.json -o -name Cargo.toml -o -name tauri.conf.json \)); do
+            {
+              echo
+              echo "## $f"
+              sed -n '1,240p' "$f"
+            } >> /tmp/aion-source/INSPECTION-REPORT.md
+          done
+          cd /tmp
+          zip -qr aion-source-extracted.zip aion-source
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AION-source-extracted
+          path: /tmp/aion-source-extracted.zip
+          retention-days: 7
