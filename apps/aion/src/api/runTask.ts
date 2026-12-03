@@ -44,7 +44,7 @@ export default createEndpoint({
       try {
         const { response: res, text } = await timedFetchText(
           `${baseOf(p)}/run`,
-          { method: 'POST', headers: { ...authHeaders(p), 'idempotency-key': idempotencyKey }, body: JSON.stringify(payload) },
+          { method: 'POST', headers: { ...authHeaders(p), 'idempotency-key': idempotencyKey }, body: requestBody },
           Math.min(120, Math.max(1, p.timeoutSeconds || 60)),
           90_000,
         );
