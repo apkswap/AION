@@ -2240,6 +2240,11 @@
                   "value": "saWT",
                   "label": "Planning",
                   "color": "orange"
+                },
+                {
+                  "value": "ex3c",
+                  "label": "Execution",
+                  "color": "green"
                 }
               ],
               "disableColors": false
