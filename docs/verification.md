@@ -29,3 +29,10 @@ A follow-up change replaces those fragile path-specific exceptions with a narrow
 The failed run did not reach TypeScript/Vite build, Playwright UI tests, Tauri packaging, installer smoke tests, or artifact publication. No Windows installer is available yet.
 
 The same run reported two critical npm audit findings. The checked lockfile contains `cross-spawn@7.0.6` as a transitive dependency of `@opencode-ai/sdk@1.19.6`. That version is within the affected range for GHSA-ghv9-86vm-4v8m / CVE-2026-137199; the advisory lists `7.1.0` as the fixed 7.x line. The second critical finding has not yet been identified from the available CI output. Do not treat the dependency audit as clean until a complete `npm audit --json` report is reviewed and the resolved dependency tree is updated and re-audited.
+
+
+## Dependency security remediation — 2026-12-03
+
+The lockfile's `@opencode-ai/sdk@1.19.6` dependency pins `cross-spawn@7.0.6`. Two Windows command-injection advisories affect that version: CVE-2026-137199 / GHSA-ghv9-86vm-4v8m (fixed in 7.1.0) and CVE-2026-137197 / GHSA-w3gc-668g-rf8f (fixed in 7.1.1). The project release history also identifies 7.1.2 as the follow-up bug-fix release, so AION pins 7.1.2 rather than stopping at the first patched release. The root npm override forces the SDK's exact transitive dependency to this version; the lockfile records the official npm tarball integrity.
+
+Windows CI now explicitly prints the complete resolved `cross-spawn` dependency tree, asserts the installed runtime version is exactly 7.1.2, and runs `npm audit --audit-level=high` before tests and packaging. This is a new release gate. The change is not considered verified until a fresh Windows run passes these checks and the complete audit output is reviewed.

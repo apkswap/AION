@@ -36,5 +36,8 @@
   "allowScripts": {
     "opencode-ai@1.19.6": true,
     "esbuild@0.28.2": true
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2"
   }
 }

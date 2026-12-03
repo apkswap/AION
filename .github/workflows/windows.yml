@@ -20,6 +20,11 @@ jobs:
       - name: Set Rust toolchain
         run: rustup toolchain install stable --profile minimal --target x86_64-pc-windows-msvc
       - run: npm ci
+      - name: Verify pinned Windows-safe process dependency
+        run: |
+          npm ls cross-spawn --all
+          node -e "const p=require('./node_modules/cross-spawn/package.json'); if(p.version !== '7.1.2') throw new Error('Expected cross-spawn 7.1.2, got '+p.version)"
+          npm audit --audit-level=high
       - run: npm test
       - run: npm run build
       - run: npx playwright-core install chromium --only-shell
