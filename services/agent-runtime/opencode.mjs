@@ -58,7 +58,6 @@ export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, p
 `
       : upstreamPlanner;
     const selection = `${model.providerID}/${model.modelID}`;
-    const evidencePattern = evidence.replaceAll("\\", "/");
     const config = {
       enabled_providers: [model.providerID],
       model: selection,
@@ -70,9 +69,13 @@ export async function runPlanner({ brief, model, emit, binary, ollamaEndpoint, p
       lsp: false,
       formatter: false,
       compaction: { auto: false },
+      // The worker runs in a newly-created, empty workspace containing only
+      // the generated constraints file. Allow read operations in that isolated
+      // workspace, while denying every other OpenCode capability. The pinned
+      // Windows runtime rejected the previous path-specific read exceptions.
       permission: {
         "*": "deny",
-        read: { "*": "deny", [EVIDENCE_FILE]: "allow", [evidencePattern]: "allow", [evidencePattern.replace(/^\/+/, "")]: "allow" },
+        read: "allow",
       },
       agent: {
         planner: {
