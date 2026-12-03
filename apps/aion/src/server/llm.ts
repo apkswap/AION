@@ -28,6 +28,7 @@ export async function modelsFor(role: Role): Promise<Source[]> {
     .filter((m) => m.enabled !== false && m.baseUrl && (m.roles ?? []).includes(role))
     .filter((m) => m.location === 'Local' || (m.location === 'Cloud' && m.allowProjectData === true))
     .filter((m) => !m.secretName?.trim() || !!env[m.secretName.trim()])
+    .filter((m) => !m.paid || env.AION_ALLOW_PAID_MODELS === 'true')
     .map(toSource);
 
   // Legacy environment routing is accepted only for an explicitly local endpoint,
@@ -40,7 +41,8 @@ export async function modelsFor(role: Role): Promise<Source[]> {
       local = parsed.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
     } catch { /* invalid legacy URL is ignored */ }
     const cloudAllowed = env.ZITE_AION_LLM_ALLOW_PROJECT_DATA === 'true';
-    if (local || cloudAllowed) {
+    const paidAllowed = env.ZITE_AION_LLM_PAID !== 'true' || env.AION_ALLOW_PAID_MODELS === 'true';
+    if ((local || cloudAllowed) && paidAllowed) {
       list.push({
         name: local ? 'Local legacy model' : 'Explicitly approved cloud legacy model',
         url: legacy.replace(/\/+$/, ''),
@@ -92,6 +94,9 @@ export async function chatJson<T>(role: Role, messages: Msg[]): Promise<T> {
 /** Sends a tiny prompt and measures the round trip. */
 export async function testModel(m: AionModelsRecordType) {
   const started = Date.now();
+  if (m.paid && env.AION_ALLOW_PAID_MODELS !== 'true') {
+    return { online: false, latencyMs: 0, message: 'Paid model is blocked by default. Set AION_ALLOW_PAID_MODELS=true after explicit approval.' };
+  }
   try {
     const out = await call(toSource(m), [{ role: 'user', content: 'Reply with exactly: OK' }], false, 60);
     return { online: true, latencyMs: Date.now() - started, message: `Replied "${out.trim().slice(0, 40)}"` };
