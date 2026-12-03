@@ -25,27 +25,35 @@ export async function getRole(user: { email: string } | null | undefined): Promi
   const email = user.email.trim().toLowerCase();
   const bootstrapOwner = (process.env as Record<string, string | undefined>)
     .AION_BOOTSTRAP_OWNER_EMAIL?.trim().toLowerCase();
-  const { records } = await zite.aionMembers.findAll({ limit: 200 });
-  const me = records.find((record) => record.email?.trim().toLowerCase() === email);
-  const hasCeo = records.some((record) => record.role === 'CEO');
-
-  if (!hasCeo && !bootstrapOwner) {
+  if (!bootstrapOwner) {
     throw new ZiteError({
       code: 'FORBIDDEN',
       message: 'AION_BOOTSTRAP_OWNER_EMAIL is not configured.',
-      userFacingMessage: 'AION owner setup is incomplete. The administrator must configure AION_BOOTSTRAP_OWNER_EMAIL before anyone can receive CEO permissions.',
+      userFacingMessage: 'AION owner setup is incomplete. The administrator must configure AION_BOOTSTRAP_OWNER_EMAIL before anyone can receive AION access.',
     });
   }
-  if (me?.role === 'CEO') return 'CEO';
 
-  // The first person to sign in is never granted CEO automatically. Only the
-  // explicitly configured owner may bootstrap or recover the CEO role.
-  if (bootstrapOwner && email === bootstrapOwner && !hasCeo) {
-    if (me) await zite.aionMembers.update({ id: me.id, record: { role: 'CEO' } });
-    else await zite.aionMembers.create({ record: { email, role: 'CEO' } });
+  const { records } = await zite.aionMembers.findAll({ limit: 500 });
+  const me = records.find((record) => record.email?.trim().toLowerCase() === email);
+
+  // The configured owner is authoritative. This also repairs any CEO record
+  // created by the old first-login bootstrap behavior.
+  if (email === bootstrapOwner) {
+    await Promise.all(records
+      .filter((record) => record.role === 'CEO' && record.email?.trim().toLowerCase() !== bootstrapOwner)
+      .map((record) => zite.aionMembers.update({ id: record.id, record: { role: 'Reviewer' } })));
+    if (me) {
+      if (me.role !== 'CEO') await zite.aionMembers.update({ id: me.id, record: { role: 'CEO' } });
+    } else {
+      await zite.aionMembers.create({ record: { email, role: 'CEO' } });
+    }
     return 'CEO';
   }
 
+  if (me?.role === 'CEO') {
+    await zite.aionMembers.update({ id: me.id, record: { role: 'Reviewer' } });
+    return 'Reviewer';
+  }
   if (me) return 'Reviewer';
   await zite.aionMembers.create({ record: { email, role: 'Reviewer' } });
   return 'Reviewer';
