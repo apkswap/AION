@@ -54,9 +54,15 @@ export async function runSpecialistManager(projectId: string, taskId: string) {
   const profile = profiles[team] ?? profiles.Operations;
   const context = await projectContext(projectId);
   const { records: plugins } = await zite.aionPlugins.findAll({ filters: { enabled: true }, limit: 500 });
-  const availableCapabilities = [...new Set(plugins
+  const availableTools = plugins
     .filter((plugin) => plugin.kind !== 'Skill' && !!plugin.baseUrl && plugin.allowsSensitiveData === true)
-    .flatMap((plugin) => plugin.capabilities ?? []))].slice(0, 40);
+    .flatMap((plugin) => (plugin.capabilities ?? []).map((capability) => ({
+      capability,
+      plugin: (plugin.name ?? '').slice(0, 120),
+      description: (plugin.description ?? '').slice(0, 500),
+    })))
+    .slice(0, 40);
+  const availableCapabilities = [...new Set(availableTools.map((tool) => tool.capability))];
   const request = {
     project: { name: project.name ?? '', objective: project.objective ?? '', status: project.status ?? '' },
     team,
@@ -70,6 +76,7 @@ export async function runSpecialistManager(projectId: string, taskId: string) {
     },
     projectContext: context,
     availableCapabilities,
+    availableTools,
   };
   const idempotencyKey = await hashKey(`${projectId}|${taskId}|${crypto.randomUUID()}`);
   let modelName = '';
