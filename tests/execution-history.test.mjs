@@ -30,6 +30,15 @@ test("execution history round-trips locally and rejects malformed storage", () =
   assert.deepEqual(loadExecutionHistory(memoryStorage("[]")), []);
 });
 
+
+test("unfinished runs are recovered as interrupted errors after app restart", () => {
+  const interrupted = { ...sample("unfinished"), status: "running", events: [] };
+  const recovered = loadExecutionHistory(memoryStorage(JSON.stringify([interrupted])));
+  assert.equal(recovered[0].status, "error");
+  assert.match(recovered[0].error, /interrupted/i);
+  assert.equal(recovered[0].events.at(-1).type, "error");
+});
+
 test("execution history upsert replaces by ID, sorts newest first and caps retention", () => {
   let records = [sample("same"), sample("older", "2026-12-01T10:00:00.000Z")];
   records = upsertExecutionHistory(records, { ...sample("same"), status: "error", error: "failed" });
