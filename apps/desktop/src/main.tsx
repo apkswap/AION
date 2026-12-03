@@ -73,7 +73,7 @@ function App() {
   const session = events.find((item): item is Extract<WorkerEvent, {type:"session"}> => item.type === "session");
   const tools = events.filter((item): item is Extract<WorkerEvent, {type:"tool"}> => item.type === "tool");
   const nodes = useMemo(() => {
-    const state = (activeAt: Stage, completedAt?: Stage): NodeState => {
+    const state = (activeAt: Stage): NodeState => {
       if (error) return stage === activeAt ? "error" : "idle";
       if (result && activeAt === "verify") return "complete";
       if (stage === activeAt) return "active";
