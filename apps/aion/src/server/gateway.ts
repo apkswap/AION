@@ -29,19 +29,59 @@ export function inferCapability(task: string, plugins: Plugin[]): string {
 }
 
 export function authHeaders(p: Plugin): Record<string, string> {
-  const h: Record<string, string> = { 'content-type': 'application/json' };
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
   const name = p.secretName?.trim();
   const key = name ? (process.env as Record<string, string | undefined>)[name] : undefined;
-  if (key) h.authorization = `Bearer ${key}`;
-  return h;
+  if (name && !key) throw new Error(`Required plugin secret ${name} is not configured.`);
+  if (key) headers.authorization = `Bearer ${key}`;
+  return headers;
 }
 
-export const baseOf = (p: Plugin) => (p.baseUrl ?? '').replace(/\/+$/, '');
+export const baseOf = (p: Plugin) => {
+  let url: URL;
+  try { url = new URL((p.baseUrl ?? '').trim()); }
+  catch { throw new Error('Plugin base URL is invalid.'); }
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (
+    (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) ||
+    url.username || url.password || url.search || url.hash
+  ) throw new Error('Plugin URLs must use HTTPS; HTTP is allowed only for loopback services.');
+  return url.origin + url.pathname.replace(/\\/+$/, '');
+};
+
+export async function timedFetchText(url: string, init: RequestInit, seconds: number, maxBytes = 90_000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), seconds * 1000);
+  try {
+    const response = await fetch(url, { ...init, signal: controller.signal, redirect: 'error' });
+    if (!response.body) return { response, text: '' };
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let total = 0;
+    let text = '';
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel();
+          throw new Error(`Plugin response exceeded the ${maxBytes}-byte limit.`);
+        }
+        text += decoder.decode(value, { stream: true });
+      }
+      return { response, text: text + decoder.decode() };
+    } finally {
+      reader.releaseLock();
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export async function timedFetch(url: string, init: RequestInit, seconds: number) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), seconds * 1000);
-  try { return await fetch(url, { ...init, signal: ctl.signal }); } finally { clearTimeout(timer); }
+  const { response, text } = await timedFetchText(url, init, seconds, 2 * 1024 * 1024);
+  return new Response(text, { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 
 /** Compact project memory sent with every task so a plugin (or a resumed session) continues from the latest state. */
