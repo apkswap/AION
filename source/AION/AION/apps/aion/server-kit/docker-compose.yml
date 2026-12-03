@@ -1,0 +1,17 @@
+# Example: one adapter per tool. Add as many services as you like.
+services:
+  graphify:
+    build: { context: ., dockerfile: Dockerfile.graphify }
+    environment:
+      AION_KEY: ${GRAPHIFY_KEY}
+      PLUGIN_NAME: Graphify
+      PLUGIN_DESC: Turns the repository into a queryable knowledge graph
+      CAPABILITIES: '{"knowledge-graph":"cd /repo && graphify . --json"}'
+    volumes: [ "./repo:/repo", "./graph-data:/data" ]
+    ports: [ "8787:8787" ]
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    restart: unless-stopped
