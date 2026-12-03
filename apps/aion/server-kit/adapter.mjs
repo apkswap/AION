@@ -70,7 +70,7 @@ async function readJson(req) {
   for await (const chunk of req) {
     total += chunk.length;
     if (total > MAX_REQUEST_BYTES) {
-      req.destroy();
+      req.resume();
       throw Object.assign(new Error('Request body is too large.'), { statusCode: 413 });
     }
     chunks.push(chunk);
