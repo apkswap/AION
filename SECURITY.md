@@ -2,7 +2,7 @@
 
 ## First-run ownership
 
-Set the server-side `AION_BOOTSTRAP_OWNER_EMAIL` to the exact email address of the intended owner before first login. The first visitor is never promoted automatically. If no CEO exists and the bootstrap variable is absent, AION fails closed.
+Keep the server-side `AION_BOOTSTRAP_OWNER_EMAIL` set to the exact email address of the intended owner. The first visitor is never promoted automatically; the configured owner is authoritative and legacy CEO records are demoted. If the variable is absent, AION fails closed for everyone.
 
 ## Model and project-data routing
 
