@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { createEndpoint } from 'zitejs/backend';
 import { zite } from 'zitejs/db';
+import { getRole } from '../server/aion';
 
 export default createEndpoint({
   description: 'Lists all document versions across projects',
