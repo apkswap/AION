@@ -24,6 +24,10 @@ export default createEndpoint({
       capability, task: input.task, sensitive: input.sensitive, idempotencyKey, projectId: input.projectId ?? null,
       context: ctx, skills: skills.map((s) => ({ name: (s.name ?? '').slice(0, 120), instructions: (s.instructions ?? '').slice(0, 8000) })),
     };
+    const requestBody = JSON.stringify(payload);
+    if (Buffer.byteLength(requestBody, 'utf8') > 240 * 1024) {
+      throw new Error('Task context exceeds the plugin request limit. Reduce the project context or attached skills and retry.');
+    }
     const attempts: z.infer<typeof attempt>[] = [];
 
     if (services.length === 0) {
