@@ -121,7 +121,7 @@ ${open.map((d) => `- ${d.title}`).join('\n') || '- None outstanding'}
 ${list(ds, 'Confirmed')}
 
 ## 3. Current implementation audit
-AION source inventory: React/Vite console, AI-driven discovery interview, decision log, versioned project documents, plugin gateway, model registry and execution history. The current backend is Zite-coupled; local-first desktop persistence and standalone runtime migration remain separate delivery work. No MeAlpha Pro product or source is part of this project.
+AION source inventory: React/Vite console, AI-driven discovery interview, decision log, versioned project documents, plugin gateway, model registry and execution history. The current backend is Zite-coupled; local-first desktop persistence and standalone runtime migration remain separate delivery work. This handoff is grounded in the supplied AION source inventory; no separate product repository was used as the working source.
 
 ## 4. Organization design and approval boundaries
 - **CEO** — gives objectives, answers questions, sole approver of documents and consequential actions.
