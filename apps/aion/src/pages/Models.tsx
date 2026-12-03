@@ -29,7 +29,7 @@ export default function Models() {
   const list = data?.models;
   return (
     <div className="space-y-6">
-      <PageHeader title="Models" subtitle="Connect any AI model. MASTER AI tries them in priority order; cloud models never see project data unless you allow it."
+      <PageHeader title="Models" subtitle="Connect models by role: Interview, Planning or specialist Execution. Local models are eligible by default; cloud models receive project data only after explicit approval."
         action={isCeo && <Button className="gap-2" onClick={() => { setEdit(null); setOpen(true); }}><Plus className="h-4 w-4" />Connect model</Button>} />
       {!list ? <div className="grid md:grid-cols-2 gap-4">{[0, 1].map((i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}</div> : list.length === 0 ? (
         <Panel><Empty><Cpu className="h-8 w-8 mx-auto mb-2 text-primary" />No models yet{data?.legacySecret ? ' (the ZITE_AION_LLM_URL secret is used as a fallback)' : ''}. Without one, the interview uses the fixed question script.</Empty></Panel>
