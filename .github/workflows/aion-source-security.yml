@@ -1,0 +1,32 @@
+name: AION source security tests
+
+on:
+  push:
+    branches:
+      - source/aion-secure-foundation-2026-12-03
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "apps/aion/server-kit/**"
+      - "apps/aion/src/api/**"
+      - "apps/aion/src/server/**"
+      - "package.json"
+      - ".github/workflows/aion-source-security.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  adapter-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.3"
+      - name: Syntax-check standalone adapter
+        run: node --check apps/aion/server-kit/adapter.mjs
+      - name: Run adapter security regression tests
+        run: npm run test:adapter

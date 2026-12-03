@@ -1,0 +1,10 @@
+import { z } from 'zod';
+import { createEndpoint } from 'zitejs/backend';
+import { projectContext } from '../server/gateway';
+
+export default createEndpoint({
+  description: 'Returns the project memory packet that plugins receive, so work can resume from the latest state',
+  inputSchema: z.object({ projectId: z.string() }),
+  outputSchema: z.object({ json: z.string() }),
+  execute: async ({ input }) => ({ json: JSON.stringify(await projectContext(input.projectId), null, 2) }),
+});

@@ -1,36 +1,16 @@
 {
   "name": "aion",
-  "version": "1.0.0-alpha.1",
-  "description": "",
-  "scripts": {
-    "test": "node --test tests/*.test.mjs",
-    "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
-    "build": "tsc --noEmit && vite build",
-    "desktop": "tauri dev --config src-tauri/tauri.dev.conf.json",
-    "runtime:stage": "node scripts/stage-runtime.mjs",
-    "test:ui": "node tests/desktop-browser.mjs",
-    "test:live": "node --test tests/ollama-live.mjs",
-    "test:ui:live": "node tests/desktop-live.mjs"
-  },
-  "license": "UNLICENSED",
-  "type": "module",
   "private": true,
-  "dependencies": {
-    "@langchain/langgraph": "1.7.6",
-    "@opencode-ai/sdk": "1.19.6",
-    "@tauri-apps/api": "2.13.0",
-    "opencode-ai": "1.19.6",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
+  "workspaces": [
+    "apps/*",
+    "automations/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "zitejs check",
+    "test:adapter": "node --test apps/aion/server-kit/adapter.test.mjs"
   },
-  "devDependencies": {
-    "@tauri-apps/cli": "2.13.0",
-    "@types/node": "26.6.11",
-    "@types/react": "19.3.3",
-    "@types/react-dom": "19.3.0",
-    "esbuild": "0.28.2",
-    "playwright-core": "1.65.2",
-    "typescript": "7.0.2",
-    "vite": "8.4.1"
+  "dependencies": {
+    "zitejs": "0.10.41"
   }
 }

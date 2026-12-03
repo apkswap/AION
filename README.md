@@ -1,28 +1,30 @@
-# AION Alpha 1.0
+# AION
 
-AION’s first slice is a local planning workspace with Persian and English UI. It creates a real OpenCode session with the supplied ECC planner, routes inference through an exact-model local policy and checks that OpenCode read the generated mission constraints before delivering its plan.
+AION is the CEO-facing AI operations console. This repository branch is based on the original `AION.rar` source, not a separate demo or the MeAlpha Pro project.
 
-- [راهنمای فارسی](README.fa.md)
-- [Architecture and compatibility](docs/architecture.md)
-- [Verification](docs/verification.md)
-- [Security](SECURITY.md)
-- [Handoff protocol design](docs/handoff.md)
+- Original application: `apps/aion`
+- Shared UI components: `packages/components`
+- Plugin adapter and Docker example: `apps/aion/server-kit`
+- Product and platform boundary: `apps/aion/OVERVIEW.md`
 
-## Run from source
+## Current capabilities
 
-Use Node.js 24 and a local Ollama installation. Start Ollama with `OLLAMA_NO_CLOUD=1` and pull `qwen3:0.6b`. Install the Windows x64 Tauri prerequisites (Rust MSVC, Visual Studio Build Tools and WebView2).
+Adaptive discovery interview, decision tracking, versioned project documents, CEO approvals, local/cloud model registry, capability-based plugin gateway, sensitive-data routing, execution history, graph inspection and Markdown evidence reports.
 
-```powershell
-ollama pull qwen3:0.6b
-npm ci
-npm test
-npm run desktop
+## First-run security setup
+
+Before anyone signs in, set the server-side environment variable `AION_BOOTSTRAP_OWNER_EMAIL` to the exact email address that must own AION. AION will not promote the first visitor to CEO. Without this setting, the app fails closed until an administrator configures the owner.
+
+Prefer local models. Cloud model sources are excluded unless the CEO explicitly enables project-data sharing. Imported GitHub skills start disabled and cannot receive sensitive data. Review a skill before enabling it.
+
+## Development and verification
+
+The app is managed by the Zite runtime and currently depends on Zite authentication, API and database services. It is not yet a standalone Windows desktop build.
+
+Run the dependency-free adapter checks with:
+
+```sh
+npm run test:adapter
 ```
 
-For a backend smoke run in PowerShell:
-
-```powershell
-'{"objective":"Plan a small pytest project.","language":"en"}' | node scripts/worker.mjs node_modules/opencode-ai/bin/opencode.exe
-```
-
-Run `npm run test:live` with Ollama running. Run `npm run build` and `npx playwright-core install chromium --only-shell` before `npm run test:ui`. With Ollama running, `npm run test:ui:live` exercises the browser UI with the real worker and a test transport in place of native IPC. See `docs/verification.md` for current evidence and delivery limitations.
+See `apps/aion/server-kit/README.md` for the self-hosted plugin adapter. See `apps/aion/OVERVIEW.md` for implemented capabilities and migration boundaries.
