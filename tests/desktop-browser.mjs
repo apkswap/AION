@@ -10,12 +10,12 @@ try {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
-  await page.getByRole("heading", { name: "درگاه اجرا" }).waitFor();
+  await page.getByRole("heading", { name: "درگاه اجرا", level: 1 }).waitFor();
   await page.getByRole("button", { name: /هماهنگ‌کننده/ }).click();
   await page.getByRole("heading", { name: "بازرس اجرا" }).waitFor();
   assert.equal(await page.locator("html").getAttribute("dir"), "rtl");
   await page.getByRole("button", { name: "EN" }).click();
-  await page.getByRole("heading", { name: "Execution Gateway" }).waitFor();
+  await page.getByRole("heading", { name: "Execution Gateway", level: 1 }).waitFor();
   assert.equal(await page.locator("html").getAttribute("dir"), "ltr");
   await page.getByRole("button", { name: "Toggle theme" }).click();
   assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
