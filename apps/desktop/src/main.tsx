@@ -50,7 +50,7 @@ const copy = {
     waiting: "Waiting for event", session: "OpenCode session", toolName: "Tool", modelName: "Model",
     sessionId: "Session ID", eventCount: "Recorded events", noOutput: "No output has been recorded yet.",
     modelTitle: "Allowed local models", modelNote: "Only models in the local allowlist can be selected. No paid provider is enabled automatically.",
-    model: "Local model", navGroup: "Workspace", system: "Local system",
+    navGroup: "Workspace", system: "Local system",
     disconnected: "Connection state cannot be verified in browser preview.",
     success: "Execution completed successfully", failed: "Execution stopped with an error",
   },
@@ -75,7 +75,7 @@ function App() {
   const nodes = useMemo(() => {
     const state = (activeAt: Stage, completedAt?: Stage): NodeState => {
       if (error) return stage === activeAt ? "error" : "idle";
-      if (result && completedAt === "verify") return "complete";
+      if (result && activeAt === "verify") return "complete";
       if (stage === activeAt) return "active";
       const order: Stage[] = ["brief", "policy", "execute", "verify"];
       if (stage && order.indexOf(stage) > order.indexOf(activeAt)) return "complete";
