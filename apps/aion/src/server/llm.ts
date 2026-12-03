@@ -2,7 +2,7 @@ import { zite } from 'zitejs/db';
 import type { AionModelsRecordType } from 'zitejs/db';
 import { timedFetch } from './gateway';
 
-export type Role = 'Interview' | 'Planning';
+export type Role = 'Interview' | 'Planning' | 'Execution';
 export type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
 type Source = { id?: string; name: string; url: string; model: string; key?: string };
 
@@ -59,22 +59,27 @@ async function call(s: Source, messages: Msg[], json: boolean, seconds: number) 
   return body.choices?.[0]?.message?.content ?? '';
 }
 
-/** Tries each allowed model in priority order until one returns valid JSON. */
-export async function chatJson<T>(role: Role, messages: Msg[]): Promise<T> {
+/** Tries allowed models in priority order and records which source returned valid JSON. */
+export async function chatJsonWithMeta<T>(role: Role, messages: Msg[]): Promise<{ value: T; modelName: string; modelId?: string }> {
   const sources = await modelsFor(role);
   if (!sources.length) throw new Error(`No model is assigned to ${role}`);
   const errors: string[] = [];
-  for (const s of sources) {
+  for (const source of sources) {
     try {
-      const raw = await call(s, messages, true, 90);
-      const m = raw.match(/\{[\s\S]*\}/);
-      if (!m) throw new Error('did not return JSON');
-      return JSON.parse(m[0]) as T;
-    } catch (e) {
-      errors.push(`${s.name}: ${(e as Error).name === 'AbortError' ? 'timed out' : (e as Error).message}`);
+      const raw = await call(source, messages, true, 90);
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error('did not return JSON');
+      return { value: JSON.parse(match[0]) as T, modelName: source.name, modelId: source.id };
+    } catch (error) {
+      errors.push(`${source.name}: ${(error as Error).name === 'AbortError' ? 'timed out' : (error as Error).message}`);
     }
   }
   throw new Error(errors.join(' · '));
+}
+
+/** Tries each allowed model in priority order until one returns valid JSON. */
+export async function chatJson<T>(role: Role, messages: Msg[]): Promise<T> {
+  return (await chatJsonWithMeta<T>(role, messages)).value;
 }
 
 /** Sends a tiny prompt and measures the round trip. */
