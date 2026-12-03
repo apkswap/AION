@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { createEndpoint } from 'zitejs/backend';
 import { zite } from 'zitejs/db';
+import { requireCeo } from '../server/aion';
 
 const attempt = z.object({
   runId: z.string(), plugin: z.string(), attempt: z.number(), status: z.string(), error: z.string(), durationMs: z.number(),
@@ -17,7 +18,8 @@ export default createEndpoint({
   description: 'Lists gateway executions with every plugin attempt, for the Execution Gateway monitor',
   inputSchema: z.object({}),
   outputSchema: z.object({ executions: z.array(execution) }),
-  execute: async () => {
+  execute: async ({ context }) => {
+    await requireCeo(context.user);
     const r = await zite.sql({ query: `SELECT r."id", r."task", r."capability", r."status", r."attempt", r."sensitive", r."request", r."response", r."error", r."durationMs", r."createdAt", r."idempotencyKey",
       pl."name" AS plugin, pr."name" AS project, pr."id" AS pid
       FROM "AionRuns" r
