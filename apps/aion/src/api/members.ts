@@ -1,14 +1,14 @@
 import { z } from 'zod';
 import { createEndpoint } from 'zitejs/backend';
 import { zite } from 'zitejs/db';
-import { getRole, requireCeo } from '../server/aion';
+import { requireCeo } from '../server/aion';
 
 export default createEndpoint({
   description: 'Lists, adds, updates or removes AION members (changes are CEO only)',
   inputSchema: z.object({ action: z.enum(['list', 'save', 'delete']), id: z.string().optional(), email: z.string().optional(), role: z.enum(['CEO', 'Reviewer']).optional() }),
   outputSchema: z.object({ members: z.array(z.object({ id: z.string(), email: z.string(), role: z.string() })) }),
   execute: async ({ input, context }) => {
-    await getRole(context.user);
+    await requireCeo(context.user);
     if (input.action !== 'list') {
       await requireCeo(context.user);
       if (input.action === 'delete' && input.id) await zite.aionMembers.delete({ id: input.id });
