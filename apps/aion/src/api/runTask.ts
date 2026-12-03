@@ -22,7 +22,7 @@ export default createEndpoint({
     const ctx = await projectContext(input.projectId);
     const payload = {
       capability, task: input.task, sensitive: input.sensitive, idempotencyKey, projectId: input.projectId ?? null,
-      context: ctx, skills: skills.map((s) => ({ name: s.name, instructions: s.instructions ?? '' })),
+      context: ctx, skills: skills.map((s) => ({ name: (s.name ?? '').slice(0, 120), instructions: (s.instructions ?? '').slice(0, 8000) })),
     };
     const attempts: z.infer<typeof attempt>[] = [];
 
