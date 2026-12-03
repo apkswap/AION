@@ -29,6 +29,13 @@ export async function getRole(user: { email: string } | null | undefined): Promi
   const me = records.find((record) => record.email?.trim().toLowerCase() === email);
   const hasCeo = records.some((record) => record.role === 'CEO');
 
+  if (!hasCeo && !bootstrapOwner) {
+    throw new ZiteError({
+      code: 'FORBIDDEN',
+      message: 'AION_BOOTSTRAP_OWNER_EMAIL is not configured.',
+      userFacingMessage: 'AION owner setup is incomplete. The administrator must configure AION_BOOTSTRAP_OWNER_EMAIL before anyone can receive CEO permissions.',
+    });
+  }
   if (me?.role === 'CEO') return 'CEO';
 
   // The first person to sign in is never granted CEO automatically. Only the
