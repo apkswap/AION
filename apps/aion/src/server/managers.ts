@@ -82,7 +82,15 @@ Use concise, actionable content in the same language as the task/project context
     ]);
     modelName = result.modelName;
     modelId = result.modelId ?? '';
-    const report = reportSchema.parse(result.value);
+    const parsedReport = reportSchema.parse(result.value);
+    // This manager step does not run tools or tests, so it cannot certify task completion.
+    const report: ManagerReport = {
+      ...parsedReport,
+      acceptanceMet: false,
+      risks: parsedReport.acceptanceMet
+        ? [...parsedReport.risks, 'Acceptance was not certified: this manager analysis did not execute verification tools.'].slice(0, 12)
+        : parsedReport.risks,
+    };
     const run = await zite.aionRuns.create({
       record: {
         task: task.title ?? '',
