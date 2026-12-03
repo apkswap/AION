@@ -1,0 +1,30 @@
+# AION
+
+AION is the CEO-facing AI operations console. This repository branch is based on the original `AION.rar` source, not a separate demo or the MeAlpha Pro project.
+
+- Original application: `apps/aion`
+- Shared UI components: `packages/components`
+- Plugin adapter and Docker example: `apps/aion/server-kit`
+- Product and platform boundary: `apps/aion/OVERVIEW.md`
+
+## Current capabilities
+
+Adaptive discovery interview, decision tracking, versioned project documents, CEO approvals, local/cloud model registry, capability-based plugin gateway, sensitive-data routing, execution history, graph inspection and Markdown evidence reports.
+
+## First-run security setup
+
+Before anyone signs in, set the server-side environment variable `AION_BOOTSTRAP_OWNER_EMAIL` to the exact email address that must own AION. AION will not promote the first visitor to CEO. Without this setting, the app fails closed until an administrator configures the owner.
+
+Prefer local models. Cloud model sources are excluded unless the CEO explicitly enables project-data sharing. Imported GitHub skills start disabled and cannot receive sensitive data. Review a skill before enabling it.
+
+## Development and verification
+
+The app is managed by the Zite runtime and currently depends on Zite authentication, API and database services. It is not yet a standalone Windows desktop build.
+
+Run the dependency-free adapter checks with:
+
+```sh
+npm run test:adapter
+```
+
+See `apps/aion/server-kit/README.md` for the self-hosted plugin adapter. See `apps/aion/OVERVIEW.md` for implemented capabilities and migration boundaries.
