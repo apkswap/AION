@@ -15,7 +15,8 @@ export default createEndpoint({
     runs24h: z.object({ success: z.number(), failed: z.number(), noPlugin: z.number() }),
     lastRunAt: z.string().nullable(),
   }),
-  execute: async () => {
+  execute: async ({ context }) => {
+    await getRole(context.user);
     const [m, p, d, r] = await Promise.all([
       zite.sql({ query: `SELECT COUNT(*) FILTER (WHERE "enabled" IS NOT FALSE) AS total, COUNT(*) FILTER (WHERE "enabled" IS NOT FALSE AND "health"='Online') AS online, COUNT(*) FILTER (WHERE "enabled" IS NOT FALSE AND "health"='Offline') AS offline, COUNT(*) FILTER (WHERE "enabled" IS NOT FALSE AND "location"='Local') AS local FROM "AionModels"` }),
       zite.sql({ query: `SELECT COUNT(*) FILTER (WHERE "enabled" IS NOT FALSE) AS total, COUNT(*) FILTER (WHERE "enabled" IS NOT FALSE AND "health"='Online') AS online, COUNT(*) FILTER (WHERE "enabled" IS NOT FALSE AND "health"='Offline') AS offline FROM "AionPlugins"` }),
