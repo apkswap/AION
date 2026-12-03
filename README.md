@@ -9,7 +9,7 @@ AION is the CEO-facing AI operations console. This repository branch is based on
 
 ## Current capabilities
 
-Adaptive discovery interview, decision tracking, versioned project documents, CEO approvals, local/cloud model registry, capability-based plugin gateway, sensitive-data routing, execution history, graph inspection and Markdown evidence reports.
+Adaptive discovery interview, decision tracking, versioned project documents, CEO approvals, local/cloud model registry, capability-based plugin gateway, sensitive-data routing, specialist manager analyses for seven teams, execution history, graph inspection and Markdown evidence reports.
 
 ## First-run security setup
 
@@ -18,6 +18,8 @@ Before anyone signs in, set the server-side environment variable `AION_BOOTSTRAP
 Prefer local models. Cloud model sources are excluded unless the CEO explicitly enables project-data sharing. Imported GitHub skills start disabled and cannot receive sensitive data. Review a skill before enabling it.
 
 ## Development and verification
+
+A CEO can assign an Execution-role model and run a specialist manager analysis against a task. The manager checks dependencies, returns evidence, risks, blockers and next steps, and stores its report in the Execution Gateway. This is a real model call, but it does not yet execute external tools or mark tasks complete automatically.
 
 The app is managed by the Zite runtime and currently depends on Zite authentication, API and database services. It is not yet a standalone Windows desktop build.
 
