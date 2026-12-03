@@ -16,7 +16,8 @@ export default createEndpoint({
     decisions: z.array(dec), tasks: z.array(task),
     documents: z.array(z.object({ id: z.string(), title: z.string(), kind: z.string(), version: z.number(), status: z.string(), createdAt: z.string() })),
   }),
-  execute: async ({ input }) => {
+  execute: async ({ input, context }) => {
+    await getRole(context.user);
     const p = await zite.aionProjects.findOne({ id: input.id });
     if (!p) throw new ZiteError({ code: 'NOT_FOUND', message: 'Not found', userFacingMessage: 'Project not found.' });
     const [msgs, data] = await Promise.all([
