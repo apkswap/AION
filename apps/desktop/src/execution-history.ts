@@ -30,14 +30,27 @@ export function loadExecutionHistory(storage: StorageLike): ExecutionRecord[] {
     if (!raw) return [];
     const value: unknown = JSON.parse(raw);
     if (!Array.isArray(value)) return [];
-    return value.filter((item): item is ExecutionRecord =>
+    const records = value.filter((item): item is ExecutionRecord =>
       !!item &&
       typeof item === "object" &&
       typeof item.id === "string" &&
       typeof item.objective === "string" &&
       (item.status === "running" || item.status === "complete" || item.status === "error") &&
       Array.isArray(item.events)
-    ).slice(0, MAX_HISTORY_RECORDS);
+    );
+    return records.map((record) => {
+      if (record.status !== "running") return record;
+      const message = record.language === "fa"
+        ? "اجرای مأموریت پیش از پایان برنامه متوقف شد."
+        : "Execution was interrupted before the app closed.";
+      return {
+        ...record,
+        status: "error" as const,
+        error: message,
+        updatedAt: new Date().toISOString(),
+        events: [...record.events, { type: "error" as const, message }],
+      };
+    }).slice(0, MAX_HISTORY_RECORDS);
   } catch {
     return [];
   }
