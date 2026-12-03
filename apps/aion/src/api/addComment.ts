@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { zite } from 'zitejs/db';
 import { getRole } from '../server/aion';
 
@@ -10,7 +10,7 @@ export default createEndpoint({
   execute: async ({ input, context }) => {
     await getRole(context.user);
     const document = await zite.aionDocuments.findOne({ id: input.documentId });
-    if (!document) throw new Error('Document not found.');
+    if (!document) throw new ZiteError({ code: 'NOT_FOUND', message: 'Document not found', userFacingMessage: 'Document not found.' });
     await zite.aionComments.create({ record: { document: [input.documentId], body: input.body.trim(), author: context.user?.id ?? null } });
     return { ok: true };
   },
