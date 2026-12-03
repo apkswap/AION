@@ -29,7 +29,7 @@ export default function TasksPanel({ projectId, tasks, canEdit, onChange }: { pr
   const [managerTask, setManagerTask] = useState<T | null>(null);
   const [managerResult, setManagerResult] = useState<ManagerResult | null>(null);
   const [dispatchingIndex, setDispatchingIndex] = useState<number | null>(null);
-  const [dispatchOutcomes, setDispatchOutcomes] = useState<Record<number, string>>({});
+  const [dispatchOutcomes, setDispatchOutcomes] = useState<Record<number, { success: boolean; message: string }>>({});
   const cols = useMemo<Col<T>[]>(() => [
     { key: 'order', label: '#', render: (t) => <span className="tabular-nums text-muted-foreground">{t.order}</span>, sortValue: (t) => t.order },
     { key: 'title', label: 'Task', render: (t) => <div><div className="font-medium">{t.title}</div>{t.dependsOn && <div className="text-xs text-muted-foreground">after: {t.dependsOn}</div>}</div>, sortValue: (t) => t.title },
@@ -69,12 +69,12 @@ export default function TasksPanel({ projectId, tasks, canEdit, onChange }: { pr
       const outcome = result.status === 'Success'
         ? `Success · ${result.plugin}`
         : `${result.status} · ${result.output}`;
-      setDispatchOutcomes((previous) => ({ ...previous, [index]: outcome }));
+      setDispatchOutcomes((previous) => ({ ...previous, [index]: { success: result.status === 'Success', message: outcome } }));
       (result.status === 'Success' ? toast.success : toast.error)(outcome);
       await onChange();
     } catch (e) {
       const message = errMsg(e);
-      setDispatchOutcomes((previous) => ({ ...previous, [index]: message }));
+      setDispatchOutcomes((previous) => ({ ...previous, [index]: { success: false, message } }));
       toast.error(message);
     } finally {
       setDispatchingIndex(null);
@@ -132,9 +132,9 @@ export default function TasksPanel({ projectId, tasks, canEdit, onChange }: { pr
               {managerResult.report.recommendedDispatches.length > 0 && <section className="rounded-xl border p-3 space-y-3">
                 <div><h3 className="font-semibold">Proposed tool actions</h3><p className="text-xs text-muted-foreground">Nothing runs automatically. Each action below needs your separate approval and is sent only to plugins approved for sensitive data.</p></div>
                 {managerResult.report.recommendedDispatches.map((action, index) => <div key={index} className="flex flex-col gap-2 border-t pt-3">
-                  <div className="flex items-center justify-between gap-2"><span className="text-xs font-mono rounded bg-secondary px-2 py-1">{action.capability}</span><Button size="sm" onClick={() => approveDispatch(action, index)} disabled={dispatchingIndex !== null || !!dispatchOutcomes[index]}>{dispatchingIndex === index ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}Approve & dispatch</Button></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-xs font-mono rounded bg-secondary px-2 py-1">{action.capability}</span><Button size="sm" onClick={() => approveDispatch(action, index)} disabled={dispatchingIndex !== null || !!dispatchOutcomes[index]?.success}>{dispatchingIndex === index ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}Approve & dispatch</Button></div>
                   <p>{action.task}</p><p className="text-xs text-muted-foreground">{action.rationale}</p>
-                  {dispatchOutcomes[index] && <p className="text-xs font-medium">{dispatchOutcomes[index]}</p>}
+                  {dispatchOutcomes[index] && <p className="text-xs font-medium">{dispatchOutcomes[index].message}</p>}
                 </div>)}
               </section>}
               <p className="text-xs text-muted-foreground">This manager analysis does not claim that code or tests were executed. Tool actions are separate and run only after you approve them. The report is saved in the Execution Gateway.</p>
