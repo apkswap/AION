@@ -44,7 +44,7 @@ export default function ModelDialog({ open, initial, onClose, onSaved }: { open:
             </Select></div>
           <div className="space-y-1.5"><Label>Model</Label><Input dir="ltr" value={m.model} onChange={(e) => set('model', e.target.value)} placeholder="qwen2.5:7b-instruct" className="font-mono" /></div>
           <div className="space-y-1.5 sm:col-span-2"><Label>Base URL</Label><Input dir="ltr" value={m.baseUrl} onChange={(e) => set('baseUrl', e.target.value)} placeholder="https://ollama.yourdomain.com" className="font-mono" />
-            <p className="text-xs text-muted-foreground">Must be reachable from the internet — e.g. your Ollama behind a Cloudflare tunnel.</p></div>
+            <p className="text-xs text-muted-foreground">Must be reachable from the AION server. For Ollama on your PC/VPS, use a private authenticated tunnel; mark it Local only when it runs on hardware you control.</p></div>
           <div className="space-y-1.5"><Label>Key secret (optional)</Label><Input dir="ltr" value={m.secretName} onChange={(e) => set('secretName', e.target.value.toUpperCase())} placeholder="ZITE_OLLAMA_KEY" className="font-mono" /></div>
           <div className="space-y-1.5"><Label>Priority (1 = first)</Label><Input type="number" min={1} value={m.priority} onChange={(e) => set('priority', Number(e.target.value) || 1)} /></div>
           <div className="space-y-1.5"><Label>Where it runs</Label>
@@ -53,7 +53,7 @@ export default function ModelDialog({ open, initial, onClose, onSaved }: { open:
               <SelectContent><SelectItem value="Local">Local — my PC / VPS</SelectItem><SelectItem value="Cloud">Cloud provider</SelectItem></SelectContent>
             </Select></div>
           <div className="space-y-2"><Label>Used for</Label>
-            {['Interview', 'Planning'].map((r) => <label key={r} className="flex items-center gap-2 text-sm"><Checkbox checked={(m.roles ?? []).includes(r)} onCheckedChange={() => toggleRole(r)} />{r === 'Interview' ? 'Discovery interview' : 'Task planning'}</label>)}
+            {['Interview', 'Planning', 'Execution'].map((r) => <label key={r} className="flex items-center gap-2 text-sm"><Checkbox checked={(m.roles ?? []).includes(r)} onCheckedChange={() => toggleRole(r)} />{r === 'Interview' ? 'Discovery interview' : r === 'Planning' ? 'Task planning' : 'Specialist manager execution'}</label>)}
           </div>
           {cloud && <div className="sm:col-span-2 rounded-xl border border-[hsl(var(--warning))]/40 bg-[hsl(var(--warning))]/10 p-3 space-y-2 text-sm">
             <label className="flex items-center justify-between gap-3">Allow project data to be sent to this provider<Switch checked={!!m.allowProjectData} onCheckedChange={(v) => set('allowProjectData', v)} /></label>

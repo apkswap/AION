@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import { createEndpoint } from 'zitejs/backend';
 import { zite } from 'zitejs/db';
+import { getRole } from '../server/aion';
 
 export default createEndpoint({
   description: 'Lists all document versions across projects',
   inputSchema: z.object({}),
   outputSchema: z.object({ documents: z.array(z.object({ id: z.string(), title: z.string(), kind: z.string(), version: z.number(), status: z.string(), createdAt: z.string(), projectId: z.string(), projectName: z.string(), comments: z.number() })) }),
-  execute: async () => {
+  execute: async ({ context }) => {
+    await getRole(context.user);
     const r = await zite.sql({ query: `SELECT d."id", d."title", d."kind", d."version", d."status", d."createdAt", p."id" AS pid, p."name" AS pname,
       (SELECT COUNT(*) FROM "AionCommentsAionDocuments" c WHERE c."aionDocumentsId" = d."id") AS comments
       FROM "AionDocuments" d LEFT JOIN "AionDocumentsAionProjects" l ON l."aionDocumentsId" = d."id" LEFT JOIN "AionProjects" p ON p."id" = l."aionProjectsId"

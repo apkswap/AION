@@ -1,19 +1,24 @@
 import { z } from 'zod';
 import { createEndpoint } from 'zitejs/backend';
 import { zite } from 'zitejs/db';
-import { getRole, requireCeo } from '../server/aion';
+import { requireCeo } from '../server/aion';
 
 export default createEndpoint({
   description: 'Lists, adds, updates or removes AION members (changes are CEO only)',
   inputSchema: z.object({ action: z.enum(['list', 'save', 'delete']), id: z.string().optional(), email: z.string().optional(), role: z.enum(['CEO', 'Reviewer']).optional() }),
   outputSchema: z.object({ members: z.array(z.object({ id: z.string(), email: z.string(), role: z.string() })) }),
   execute: async ({ input, context }) => {
-    await getRole(context.user);
+    await requireCeo(context.user);
     if (input.action !== 'list') {
       await requireCeo(context.user);
       if (input.action === 'delete' && input.id) await zite.aionMembers.delete({ id: input.id });
       if (input.action === 'save' && input.email) {
-        const record = { email: input.email.trim().toLowerCase(), role: input.role ?? 'Reviewer' };
+        const email = input.email.trim().toLowerCase();
+        const ownerEmail = (process.env as Record<string, string | undefined>).AION_BOOTSTRAP_OWNER_EMAIL?.trim().toLowerCase();
+        if (input.role === 'CEO' && email !== ownerEmail) {
+          throw new ZiteError({ code: 'FORBIDDEN', message: 'Only the configured bootstrap owner can be CEO.', userFacingMessage: 'CEO ownership is fixed by AION_BOOTSTRAP_OWNER_EMAIL. Other members can only be Reviewers.' });
+        }
+        const record = { email, role: email === ownerEmail ? 'CEO' : 'Reviewer' };
         if (input.id) await zite.aionMembers.update({ id: input.id, record });
         else await zite.aionMembers.create({ record });
       }

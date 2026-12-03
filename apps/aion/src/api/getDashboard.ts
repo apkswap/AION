@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { createEndpoint } from 'zitejs/backend';
 import { zite } from 'zitejs/db';
+import { getRole } from '../server/aion';
 
 const num = (v: unknown) => Number(v ?? 0);
 
@@ -11,7 +12,8 @@ export default createEndpoint({
     kpis: z.object({ active: z.number(), inReview: z.number(), approved: z.number(), openDecisions: z.number(), blockedTasks: z.number() }),
     projects: z.array(z.object({ id: z.string(), name: z.string(), objective: z.string(), status: z.string(), step: z.number(), createdAt: z.string(), docs: z.number(), openDecisions: z.number(), tasks: z.number(), doneTasks: z.number() })),
   }),
-  execute: async () => {
+  execute: async ({ context }) => {
+    await getRole(context.user);
     const [p, k] = await Promise.all([
       zite.sql({ query: `SELECT p."id", p."name", p."objective", p."status", p."interviewStep", p."createdAt",
         (SELECT COUNT(*) FROM "AionDocumentsAionProjects" l WHERE l."aionProjectsId" = p."id") AS docs,

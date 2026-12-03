@@ -2,18 +2,24 @@ import { zite } from 'zitejs/db';
 import type { AionModelsRecordType } from 'zitejs/db';
 import { timedFetch } from './gateway';
 
-export type Role = 'Interview' | 'Planning';
+export type Role = 'Interview' | 'Planning' | 'Execution';
 export type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
 type Source = { id?: string; name: string; url: string; model: string; key?: string };
 
 const env = process.env as Record<string, string | undefined>;
 
-const toSource = (m: AionModelsRecordType): Source => ({
-  id: m.id, name: m.name || m.model || 'Model',
-  url: (m.baseUrl ?? '').trim().replace(/\/+$/, '').replace(/\/v1$/, ''),
-  model: m.model?.trim() || 'qwen2.5:7b-instruct',
-  key: m.secretName ? env[m.secretName.trim()] : undefined,
-});
+const toSource = (m: AionModelsRecordType): Source => {
+  const secretName = m.secretName?.trim();
+  const key = secretName ? env[secretName] : undefined;
+  if (secretName && !key) throw new Error(`Required model secret ${secretName} is not configured.`);
+  return {
+    id: m.id,
+    name: m.name || m.model || 'Model',
+    url: (m.baseUrl ?? '').trim().replace(/\/+$/, '').replace(/\/v1$/, ''),
+    model: m.model?.trim() || 'qwen2.5:7b-instruct',
+    key,
+  };
+};
 
 /** Models allowed for a role, in priority order. Cloud models need explicit permission to receive project data. */
 export async function modelsFor(role: Role): Promise<Source[]> {
@@ -21,6 +27,8 @@ export async function modelsFor(role: Role): Promise<Source[]> {
   const list = records
     .filter((m) => m.enabled !== false && m.baseUrl && (m.roles ?? []).includes(role))
     .filter((m) => m.location === 'Local' || (m.location === 'Cloud' && m.allowProjectData === true))
+    .filter((m) => !m.secretName?.trim() || !!env[m.secretName.trim()])
+    .filter((m) => !m.paid || env.AION_ALLOW_PAID_MODELS === 'true')
     .map(toSource);
 
   // Legacy environment routing is accepted only for an explicitly local endpoint,
@@ -33,7 +41,8 @@ export async function modelsFor(role: Role): Promise<Source[]> {
       local = parsed.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
     } catch { /* invalid legacy URL is ignored */ }
     const cloudAllowed = env.ZITE_AION_LLM_ALLOW_PROJECT_DATA === 'true';
-    if (local || cloudAllowed) {
+    const paidAllowed = env.ZITE_AION_LLM_PAID !== 'true' || env.AION_ALLOW_PAID_MODELS === 'true';
+    if ((local || cloudAllowed) && paidAllowed) {
       list.push({
         name: local ? 'Local legacy model' : 'Explicitly approved cloud legacy model',
         url: legacy.replace(/\/+$/, ''),
@@ -59,27 +68,35 @@ async function call(s: Source, messages: Msg[], json: boolean, seconds: number) 
   return body.choices?.[0]?.message?.content ?? '';
 }
 
-/** Tries each allowed model in priority order until one returns valid JSON. */
-export async function chatJson<T>(role: Role, messages: Msg[]): Promise<T> {
+/** Tries allowed models in priority order and records which source returned valid JSON. */
+export async function chatJsonWithMeta<T>(role: Role, messages: Msg[]): Promise<{ value: T; modelName: string; modelId?: string }> {
   const sources = await modelsFor(role);
   if (!sources.length) throw new Error(`No model is assigned to ${role}`);
   const errors: string[] = [];
-  for (const s of sources) {
+  for (const source of sources) {
     try {
-      const raw = await call(s, messages, true, 90);
-      const m = raw.match(/\{[\s\S]*\}/);
-      if (!m) throw new Error('did not return JSON');
-      return JSON.parse(m[0]) as T;
-    } catch (e) {
-      errors.push(`${s.name}: ${(e as Error).name === 'AbortError' ? 'timed out' : (e as Error).message}`);
+      const raw = await call(source, messages, true, 90);
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error('did not return JSON');
+      return { value: JSON.parse(match[0]) as T, modelName: source.name, modelId: source.id };
+    } catch (error) {
+      errors.push(`${source.name}: ${(error as Error).name === 'AbortError' ? 'timed out' : (error as Error).message}`);
     }
   }
   throw new Error(errors.join(' · '));
 }
 
+/** Tries each allowed model in priority order until one returns valid JSON. */
+export async function chatJson<T>(role: Role, messages: Msg[]): Promise<T> {
+  return (await chatJsonWithMeta<T>(role, messages)).value;
+}
+
 /** Sends a tiny prompt and measures the round trip. */
 export async function testModel(m: AionModelsRecordType) {
   const started = Date.now();
+  if (m.paid && env.AION_ALLOW_PAID_MODELS !== 'true') {
+    return { online: false, latencyMs: 0, message: 'Paid model is blocked by default. Set AION_ALLOW_PAID_MODELS=true after explicit approval.' };
+  }
   try {
     const out = await call(toSource(m), [{ role: 'user', content: 'Reply with exactly: OK' }], false, 60);
     return { online: true, latencyMs: Date.now() - started, message: `Replied "${out.trim().slice(0, 40)}"` };

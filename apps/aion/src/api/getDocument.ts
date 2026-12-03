@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { zite } from 'zitejs/db';
-import { first } from '../server/aion';
+import { first, getRole } from '../server/aion';
 
 export default createEndpoint({
   description: 'Loads one document version with its comments and sibling versions',
@@ -11,7 +11,8 @@ export default createEndpoint({
     comments: z.array(z.object({ id: z.string(), body: z.string(), author: z.string(), createdAt: z.string() })),
     versions: z.array(z.object({ id: z.string(), version: z.number(), status: z.string() })),
   }),
-  execute: async ({ input }) => {
+  execute: async ({ input, context }) => {
+    await getRole(context.user);
     const d = await zite.aionDocuments.findOne({ id: input.id });
     if (!d) throw new ZiteError({ code: 'NOT_FOUND', message: 'Not found', userFacingMessage: 'Document not found.' });
     const pid = first(d.project) ?? '';

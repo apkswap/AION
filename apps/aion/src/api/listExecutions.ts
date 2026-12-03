@@ -42,8 +42,15 @@ export default createEndpoint({
         open.set(key, e); out.push(e);
       }
       const status = String(x.status ?? '');
-      e.attempts.push({ runId: String(x.id), plugin: String(x.plugin ?? ''), attempt: att, status, error: String(x.error ?? ''), durationMs: dur, createdAt: created,
-        request: String(x.request ?? '').slice(0, 3000), response: String(x.response ?? '').slice(0, 6000) });
+      const requestText = String(x.request ?? '');
+      let managerName = '';
+      try {
+        const metadata = JSON.parse(requestText) as { manager?: string };
+        managerName = typeof metadata.manager === 'string' ? metadata.manager : '';
+      } catch { /* ordinary plugin request payload */ }
+      const pluginName = String(x.plugin ?? '') || (managerName ? `Manager · ${managerName}` : '');
+      e.attempts.push({ runId: String(x.id), plugin: pluginName, attempt: att, status, error: String(x.error ?? ''), durationMs: dur, createdAt: created,
+        request: requestText.slice(0, 3000), response: String(x.response ?? '').slice(0, 6000) });
       e.endedAt = created;
       e.totalMs += dur;
       e.status = status === 'Success' ? 'Success' : status === 'No Plugin' ? 'No Plugin' : e.status === 'Success' ? 'Success' : 'Failed';

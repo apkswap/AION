@@ -1578,6 +1578,16 @@
                   "value": "uGDQ",
                   "label": "Operations",
                   "color": "red"
+                },
+                {
+                  "value": "nyQS",
+                  "label": "Security",
+                  "color": "red"
+                },
+                {
+                  "value": "eCCZ",
+                  "label": "Quality",
+                  "color": "green"
                 }
               ],
               "disableColors": false
@@ -2240,6 +2250,11 @@
                   "value": "saWT",
                   "label": "Planning",
                   "color": "orange"
+                },
+                {
+                  "value": "o9yP",
+                  "label": "Execution",
+                  "color": "green"
                 }
               ],
               "disableColors": false

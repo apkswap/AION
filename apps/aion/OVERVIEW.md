@@ -6,16 +6,18 @@ AION is the CEO-facing AI operations console. Its original source is a React/Vit
 
 - MASTER AI discovery interview with adaptive model-driven questions, a decision log (Confirmed / Proposed / Assumed / Open), and versioned Project Brief, HANDOFF.md and Task Plan documents.
 - CEO/reviewer roles, version-specific document approval, project/task tracking and reviewer comments.
-- Model registry for OpenAI-compatible endpoints. Local models are eligible by default; cloud models receive project data only when the CEO explicitly opts in.
+- Model registry for OpenAI-compatible endpoints. Local models are eligible by default; cloud models receive project data only when the CEO explicitly opts in. Paid model sources are blocked unless the owner explicitly sets `AION_ALLOW_PAID_MODELS=true` in the server environment.
 - Plugin gateway with capability routing, priority fallback, sensitive-data allowlisting, per-dispatch idempotency keys and stored execution evidence.
 - Execution Gateway with a graph, node inspector, event timeline, retry and Markdown report export.
+- Specialist managers for Executive, Product, Engineering, Research, Security, Operations and Quality teams. A CEO can run a manager analysis on a task; it uses the dedicated Execution model role, checks task dependencies, returns a structured evidence/risk/next-step report and records the run. It may propose actions only from plugins approved for sensitive data; each dispatch requires a separate CEO click. Manager analysis does not claim to execute tools or mark tasks complete.
 - GitHub skill import, now restricted to HTTPS raw GitHub files; imported skills are disabled and cannot receive sensitive data until reviewed.
 
 ## Security baseline added to the original source
 
-- CEO privileges are no longer granted to the first person who signs in. The administrator must set `AION_BOOTSTRAP_OWNER_EMAIL` to the exact owner email before initial use.
+- CEO privileges are no longer granted to the first person who signs in. The server must keep `AION_BOOTSTRAP_OWNER_EMAIL` set to the exact owner email; this owner is authoritative and legacy first-login CEO records are demoted.
 - Sensitive plugin execution remains CEO-only and only uses plugins explicitly marked as allowed for sensitive data.
 - Execution history and request/response evidence are CEO-only.
+- Specialist manager analyses are treated as sensitive and use local models or cloud models explicitly approved for project data.
 - Plugin URLs require HTTPS; HTTP is accepted only for loopback services.
 - Missing configured plugin secrets fail closed.
 - Plugin responses are time- and size-bounded; each dispatch receives a fresh idempotency key.

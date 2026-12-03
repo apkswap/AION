@@ -46,7 +46,7 @@ export const baseOf = (p: Plugin) => {
     (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) ||
     url.username || url.password || url.search || url.hash
   ) throw new Error('Plugin URLs must use HTTPS; HTTP is allowed only for loopback services.');
-  return url.origin + url.pathname.replace(/\\/+$/, '');
+  return url.origin + url.pathname.replace(/\/+$/, '');
 };
 
 export async function timedFetchText(url: string, init: RequestInit, seconds: number, maxBytes = 90_000) {

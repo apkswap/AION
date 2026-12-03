@@ -25,7 +25,7 @@ export default function ImportSkillDialog({ open, onClose, onDone }: { open: boo
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Import a skill from GitHub</DialogTitle><DialogDescription>For example an ECC skill: github.com/affaan-m/everything-claude-code/blob/main/skills/…/SKILL.md</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Import a skill from GitHub</DialogTitle><DialogDescription>Use a raw GitHub SKILL.md URL. Imported instructions are untrusted: the skill starts disabled and cannot receive sensitive data until you review and explicitly enable it.</DialogDescription></DialogHeader>
         <div className="grid gap-3">
           <div className="space-y-1"><Label>File URL</Label><Input value={url} onChange={(e) => { setUrl(e.target.value); setErr(''); }} placeholder="https://github.com/…/SKILL.md" /></div>
           <div className="space-y-1"><Label>Name (optional)</Label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Read from the file if left empty" /></div>

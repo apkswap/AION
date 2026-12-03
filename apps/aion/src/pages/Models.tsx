@@ -29,7 +29,7 @@ export default function Models() {
   const list = data?.models;
   return (
     <div className="space-y-6">
-      <PageHeader title="Models" subtitle="Connect any AI model. MASTER AI tries them in priority order; cloud models never see project data unless you allow it."
+      <PageHeader title="Models" subtitle="Connect models by role: Interview, Planning or specialist Execution. Local models are eligible by default; cloud models receive project data only after explicit approval."
         action={isCeo && <Button className="gap-2" onClick={() => { setEdit(null); setOpen(true); }}><Plus className="h-4 w-4" />Connect model</Button>} />
       {!list ? <div className="grid md:grid-cols-2 gap-4">{[0, 1].map((i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}</div> : list.length === 0 ? (
         <Panel><Empty><Cpu className="h-8 w-8 mx-auto mb-2 text-primary" />No models yet{data?.legacySecret ? ' (the ZITE_AION_LLM_URL secret is used as a fallback)' : ''}. Without one, the interview uses the fixed question script.</Empty></Panel>
@@ -64,6 +64,7 @@ export default function Models() {
         </div>
       )}
       <Panel title="Running a model offline">
+        <p className="text-sm text-muted-foreground mb-3">Paid model sources are blocked by default, even when enabled in the list. Only after explicit owner approval, set <code className="font-mono">AION_ALLOW_PAID_MODELS=true</code> in the server environment.</p>
         <ol className="text-sm space-y-1.5 list-decimal ps-5 text-muted-foreground">
           <li>Install Ollama on your PC or VPS and pull a model, e.g. <code className="font-mono">ollama pull qwen2.5:7b-instruct</code> (≈8 GB GPU or 16 GB RAM).</li>
           <li>Expose it over HTTPS (Cloudflare Tunnel → <code className="font-mono">http://localhost:11434</code>), ideally protected by a key.</li>
