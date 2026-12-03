@@ -93,10 +93,27 @@ export async function projectContext(projectId?: string) {
   const latest = (kind: string) => docs.filter((d) => d.kind === kind).sort((a, b) => (b.version ?? 0) - (a.version ?? 0))[0];
   const approved = docs.filter((d) => d.status === 'Approved').map((d) => `${d.kind} v${d.version}`);
   return {
-    project: { id: p.id, name: p.name, objective: p.objective, status: p.status, interviewStep: p.interviewStep },
-    decisions: decisions.map((d) => ({ title: d.title, status: d.status, category: d.category, detail: d.detail })),
-    tasks: tasks.map((t) => ({ title: t.title, team: t.team, status: t.status, dependsOn: t.dependsOn, acceptanceCriteria: t.acceptanceCriteria })),
-    documents: { approved, latestHandoff: latest('HANDOFF.md')?.content ?? null },
+    project: {
+      id: p.id,
+      name: (p.name ?? '').slice(0, 160),
+      objective: (p.objective ?? '').slice(0, 4000),
+      status: p.status,
+      interviewStep: p.interviewStep,
+    },
+    decisions: decisions.slice(-30).map((d) => ({
+      title: (d.title ?? '').slice(0, 160),
+      status: d.status,
+      category: (d.category ?? '').slice(0, 80),
+      detail: (d.detail ?? '').slice(0, 800),
+    })),
+    tasks: tasks.slice(-30).map((t) => ({
+      title: (t.title ?? '').slice(0, 160),
+      team: (t.team ?? '').slice(0, 80),
+      status: t.status,
+      dependsOn: (t.dependsOn ?? '').slice(0, 160),
+      acceptanceCriteria: (t.acceptanceCriteria ?? '').slice(0, 800),
+    })),
+    documents: { approved: approved.slice(-30), latestHandoff: (latest('HANDOFF.md')?.content ?? '').slice(0, 16_000) || null },
   };
 }
 
