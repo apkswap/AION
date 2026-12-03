@@ -51,3 +51,15 @@ The connected GitHub integration can create Git blobs and trees, but the origina
 ## Graphify
 
 AION Graphify indexing is intentionally deferred until the owner connects/enables `apkswap/AION`. No Graphify operation has been run against another repository.
+
+## AION.rar Gateway parity work — 2026-12-03
+
+The `AION.rar` archive remains a reference, not a byte-for-byte source import. Its documented Gateway interaction pattern has now been adapted into the tracked desktop alpha:
+
+- Local execution history persisted in WebView storage, capped at 100 runs.
+- Search by objective/ID and status filters.
+- Re-open a saved execution's objective, model, event trace and result.
+- Explicit retry-to-planner action (no automatic re-dispatch).
+- Markdown evidence report export.
+
+The implementation is in `apps/desktop/src/execution-history.ts` and `apps/desktop/src/main.tsx`. It deliberately does not import the archive's Zite API/database packages. This first history slice is local browser storage, not a SQLite-backed durable event store; SQLite migration and cross-device synchronization remain future work.
