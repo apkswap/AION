@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { zite } from 'zitejs/db';
-import { first } from '../server/aion';
+import { first, getRole } from '../server/aion';
 
 export default createEndpoint({
   description: 'Loads one document version with its comments and sibling versions',
