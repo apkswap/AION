@@ -6,25 +6,30 @@ const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
 let browser;
 try {
   browser = await chromium.launch({ executablePath: process.env.AION_CHROMIUM_BINARY });
-  const page = await browser.newPage({ viewport: { width: 1100, height: 780 } });
+  const page = await browser.newPage({ viewport: { width: 1180, height: 850 } });
   const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("pageerror", error => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
-  await page.getByRole("heading", { name: "فضای برنامه‌ریزی" }).waitFor();
+  await page.getByRole("heading", { name: "Execution Gateway" }).waitFor();
   assert.equal(await page.locator("html").getAttribute("dir"), "rtl");
-  await page.getByRole("button", { name: "English" }).click();
-  await page.getByRole("heading", { name: "Planning workspace" }).waitFor();
+  await page.getByRole("button", { name: "EN" }).click();
+  await page.getByRole("heading", { name: "Execution Gateway" }).waitFor();
   assert.equal(await page.locator("html").getAttribute("dir"), "ltr");
   await page.getByRole("button", { name: "Toggle theme" }).click();
   assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+  await page.getByRole("button", { name: "Models" }).click();
+  await page.getByRole("heading", { name: "Allowed local models" }).waitFor();
+  await page.getByRole("button", { name: /qwen3:4b/ }).click();
+  await page.getByRole("button", { name: "Execution Gateway" }).click();
+  await page.getByRole("button", { name: "Planning Workspace" }).click();
   await page.getByLabel("Mission objective").fill("Plan tests");
   await page.getByLabel("Local model").selectOption("qwen3:4b");
   assert.equal(await page.getByRole("button", { name: "Run planner" }).isDisabled(), true);
   await page.setViewportSize({ width: 560, height: 760 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   assert.deepEqual(errors, []);
-  console.log("PASS Chromium: Persian RTL, English LTR, light theme, model and text input, browser-only disabled state, narrow viewport and no runtime JS errors.");
+  console.log("PASS Chromium: gateway graph, navigation, Persian RTL, English LTR, light theme, model selection, browser-only disabled state, responsive viewport and no runtime JS errors.");
 } finally {
   await browser?.close();
-  await new Promise((resolve) => server.httpServer.close(resolve));
+  await new Promise(resolve => server.httpServer.close(resolve));
 }
