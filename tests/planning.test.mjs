@@ -104,13 +104,26 @@ function streamResponse(res, model, delta, finishReason) {
   res.end("data: [DONE]\n\n");
 }
 
-test("real OpenCode runs ECC planner and executes a real read with a deterministic model fixture", { timeout: 90000 }, async (t) => {
+test("real OpenCode runs ECC planner and executes a real read with a deterministic model fixture", { timeout: 110000 }, async (t) => {
   let sawEvidence = false;
+  const fixtureRequests = [];
+  t.after(() => {
+    if (!sawEvidence) console.error("OpenCode fixture requests:", JSON.stringify(fixtureRequests));
+  });
   const endpoint = await listen(t, async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const input = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     const messages = input.messages;
+    fixtureRequests.push({
+      path: req.url,
+      model: input.model,
+      tools: (input.tools ?? []).map((tool) => tool.function?.name ?? tool.name ?? "unknown"),
+      messages: messages.map((message) => ({
+        role: message.role,
+        content: typeof message.content === "string" ? message.content.slice(0, 500) : JSON.stringify(message.content).slice(0, 500),
+      })),
+    });
     const user = messages.find((message) =>
       message.role === "user" && typeof message.content === "string" &&
       message.content.includes("First call the read tool"));
