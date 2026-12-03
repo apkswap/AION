@@ -41,6 +41,8 @@ jobs:
           node-version: "24.22.3"
       - name: Install AION workspace dependencies
         run: npm install --no-audit --no-fund
+      - name: Generate AION API and database bindings
+        run: npx zitejs generate --app aion
       - name: Validate Zite schema and generated API contracts
         run: npm run typecheck
       - name: Type-check and build the original AION app
