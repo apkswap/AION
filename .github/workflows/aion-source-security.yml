@@ -30,3 +30,17 @@ jobs:
         run: node --check apps/aion/server-kit/adapter.mjs
       - name: Run adapter security regression tests
         run: npm run test:adapter
+
+  app-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.3"
+          cache: npm
+      - name: Install AION workspace dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type-check and build the original AION app
+        run: npm run build --workspace @project/aion
