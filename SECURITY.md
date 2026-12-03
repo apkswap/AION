@@ -8,6 +8,7 @@ Set the server-side `AION_BOOTSTRAP_OWNER_EMAIL` to the exact email address of t
 
 - Prefer models running on a machine you control.
 - Cloud model sources are excluded unless the CEO explicitly enables project-data sharing.
+- Paid model sources are excluded unless the owner explicitly sets `AION_ALLOW_PAID_MODELS=true` in the server environment.
 - The legacy model environment route is accepted only for loopback endpoints or with the explicit `ZITE_AION_LLM_ALLOW_PROJECT_DATA=true` opt-in.
 - Do not put credentials in model URLs. Use server-side secret names.
 
