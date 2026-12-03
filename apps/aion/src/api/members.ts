@@ -13,7 +13,12 @@ export default createEndpoint({
       await requireCeo(context.user);
       if (input.action === 'delete' && input.id) await zite.aionMembers.delete({ id: input.id });
       if (input.action === 'save' && input.email) {
-        const record = { email: input.email.trim().toLowerCase(), role: input.role ?? 'Reviewer' };
+        const email = input.email.trim().toLowerCase();
+        const ownerEmail = (process.env as Record<string, string | undefined>).AION_BOOTSTRAP_OWNER_EMAIL?.trim().toLowerCase();
+        if (input.role === 'CEO' && email !== ownerEmail) {
+          throw new ZiteError({ code: 'FORBIDDEN', message: 'Only the configured bootstrap owner can be CEO.', userFacingMessage: 'CEO ownership is fixed by AION_BOOTSTRAP_OWNER_EMAIL. Other members can only be Reviewers.' });
+        }
+        const record = { email, role: email === ownerEmail ? 'CEO' : 'Reviewer' };
         if (input.id) await zite.aionMembers.update({ id: input.id, record });
         else await zite.aionMembers.create({ record });
       }
