@@ -14,7 +14,7 @@ AION is the CEO-facing AI operations console. Its original source is a React/Vit
 
 ## Security baseline added to the original source
 
-- CEO privileges are no longer granted to the first person who signs in. The administrator must set `AION_BOOTSTRAP_OWNER_EMAIL` to the exact owner email before initial use.
+- CEO privileges are no longer granted to the first person who signs in. The server must keep `AION_BOOTSTRAP_OWNER_EMAIL` set to the exact owner email; this owner is authoritative and legacy first-login CEO records are demoted.
 - Sensitive plugin execution remains CEO-only and only uses plugins explicitly marked as allowed for sensitive data.
 - Execution history and request/response evidence are CEO-only.
 - Specialist manager analyses are treated as sensitive and use local models or cloud models explicitly approved for project data.
