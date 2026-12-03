@@ -15,7 +15,7 @@ export default createEndpoint({
     const { records: all } = await zite.aionPlugins.findAll({ filters: { enabled: true }, sort: [{ field: 'priority', direction: 'asc' }], limit: 500 });
     const capability = input.capability || inferCapability(input.task, all);
     const allowed = all.filter((p) => !input.sensitive || p.allowsSensitiveData);
-    const skills = allowed.filter((p) => p.kind === 'Skill' && (p.capabilities ?? []).includes(capability));
+    const skills = allowed.filter((p) => p.kind === 'Skill' && (p.capabilities ?? []).includes(capability)).slice(0, 8);
     const services = allowed.filter((p) => p.kind !== 'Skill' && p.baseUrl && (p.capabilities ?? []).includes(capability));
     const project = input.projectId ? [input.projectId] : null;
     const idempotencyKey = await hashKey(`${input.projectId ?? ''}|${capability}|${input.task}|${crypto.randomUUID()}`);
