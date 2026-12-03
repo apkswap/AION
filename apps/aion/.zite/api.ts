@@ -5,6 +5,7 @@ import { createCaller } from 'zitejs/caller';
 import type { default as _AddCommentEp } from '../src/api/addComment';
 import type { default as _CreateProjectEp } from '../src/api/createProject';
 import type { default as _DocumentActionEp } from '../src/api/documentAction';
+import type { default as _ExecuteManagerTaskEp } from '../src/api/executeManagerTask';
 import type { default as _GetContextEp } from '../src/api/getContext';
 import type { default as _GetDashboardEp } from '../src/api/getDashboard';
 import type { default as _GetDocumentEp } from '../src/api/getDocument';
@@ -41,6 +42,11 @@ type _DocumentActionCfg = typeof _DocumentActionEp;
 export type DocumentActionInputType = NonNullable<_DocumentActionCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_DocumentActionCfg['execute']>[0]['input'];
 export type DocumentActionOutputType = Awaited<ReturnType<_DocumentActionCfg['execute']>>;
 export const documentAction = createCaller<DocumentActionInputType, DocumentActionOutputType>('documentAction');
+
+type _ExecuteManagerTaskCfg = typeof _ExecuteManagerTaskEp;
+export type ExecuteManagerTaskInputType = NonNullable<_ExecuteManagerTaskCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_ExecuteManagerTaskCfg['execute']>[0]['input'];
+export type ExecuteManagerTaskOutputType = Awaited<ReturnType<_ExecuteManagerTaskCfg['execute']>>;
+export const executeManagerTask = createCaller<ExecuteManagerTaskInputType, ExecuteManagerTaskOutputType>('executeManagerTask');
 
 type _GetContextCfg = typeof _GetContextEp;
 export type GetContextInputType = NonNullable<_GetContextCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetContextCfg['execute']>[0]['input'];
@@ -152,6 +158,7 @@ export const api = {
   addComment,
   createProject,
   documentAction,
+  executeManagerTask,
   getContext,
   getDashboard,
   getDocument,
