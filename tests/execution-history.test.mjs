@@ -16,7 +16,7 @@ function memoryStorage(initial = null) {
 
 const sample = (id, createdAt = "2026-12-03T10:00:00.000Z") => ({
   id, objective: "Create a safe test plan", language: "en", modelId: "qwen3:0.6b",
-  status: "complete", createdAt, updatedAt: createdAt, events: [{ type: "stage", stage: "brief" }, { type: "tool", name: "A | B\\nC", status: "complete" }],
+  status: "complete", createdAt, updatedAt: createdAt, events: [{ type: "stage", stage: "brief" }, { type: "tool", name: "A | B\nC", status: "complete" }],
   result: "A | B\nC",
 });
 
