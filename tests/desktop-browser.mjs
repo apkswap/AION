@@ -26,7 +26,7 @@ try {
   await historyPanel.getByLabel("فیلتر وضعیت").selectOption("complete");
   const historyDownload = page.waitForEvent("download");
   await historyPanel.getByRole("button", { name: "گزارش MD" }).click();
-  assert.match((await historyDownload).suggestedFilename(), /aion-run-fixture-run-001\\.md/);
+  assert.match((await historyDownload).suggestedFilename(), /aion-run-fixture-run-001\.md/);
   await historyPanel.getByRole("button", { name: /Stored history mission/ }).click();
   await page.getByText("Stored execution result").waitFor();
   assert.equal(await page.locator("html").getAttribute("dir"), "rtl");
