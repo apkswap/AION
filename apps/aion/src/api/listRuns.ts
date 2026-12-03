@@ -7,7 +7,8 @@ export default createEndpoint({
   description: 'Lists gateway runs, optionally for one project',
   inputSchema: z.object({ projectId: z.string().optional() }),
   outputSchema: z.object({ runs: z.array(z.object({ id: z.string(), task: z.string(), capability: z.string(), status: z.string(), attempt: z.number(), sensitive: z.boolean(), plugin: z.string(), project: z.string(), projectId: z.string(), response: z.string(), error: z.string(), durationMs: z.number(), createdAt: z.string(), idempotencyKey: z.string() })) }),
-  execute: async ({ input }) => {
+  execute: async ({ input, context }) => {
+    await requireCeo(context.user);
     const r = await zite.sql({ query: `SELECT r."id", r."task", r."capability", r."status", r."attempt", r."sensitive", r."response", r."error", r."durationMs", r."createdAt", r."idempotencyKey",
       pl."name" AS plugin, pr."name" AS project, pr."id" AS pid
       FROM "AionRuns" r
