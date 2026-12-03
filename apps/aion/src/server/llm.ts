@@ -8,12 +8,18 @@ type Source = { id?: string; name: string; url: string; model: string; key?: str
 
 const env = process.env as Record<string, string | undefined>;
 
-const toSource = (m: AionModelsRecordType): Source => ({
-  id: m.id, name: m.name || m.model || 'Model',
-  url: (m.baseUrl ?? '').trim().replace(/\/+$/, '').replace(/\/v1$/, ''),
-  model: m.model?.trim() || 'qwen2.5:7b-instruct',
-  key: m.secretName ? env[m.secretName.trim()] : undefined,
-});
+const toSource = (m: AionModelsRecordType): Source => {
+  const secretName = m.secretName?.trim();
+  const key = secretName ? env[secretName] : undefined;
+  if (secretName && !key) throw new Error(`Required model secret ${secretName} is not configured.`);
+  return {
+    id: m.id,
+    name: m.name || m.model || 'Model',
+    url: (m.baseUrl ?? '').trim().replace(/\/+$/, '').replace(/\/v1$/, ''),
+    model: m.model?.trim() || 'qwen2.5:7b-instruct',
+    key,
+  };
+};
 
 /** Models allowed for a role, in priority order. Cloud models need explicit permission to receive project data. */
 export async function modelsFor(role: Role): Promise<Source[]> {
@@ -21,6 +27,7 @@ export async function modelsFor(role: Role): Promise<Source[]> {
   const list = records
     .filter((m) => m.enabled !== false && m.baseUrl && (m.roles ?? []).includes(role))
     .filter((m) => m.location === 'Local' || (m.location === 'Cloud' && m.allowProjectData === true))
+    .filter((m) => !m.secretName?.trim() || !!env[m.secretName.trim()])
     .map(toSource);
 
   // Legacy environment routing is accepted only for an explicitly local endpoint,
