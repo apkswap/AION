@@ -137,7 +137,14 @@ function App() {
       }
       if (message.type === "error") {
         setError(message.message);
-        updateRecord({ status: "error", error: message.message });
+        setEvents(previous => [...previous, message]);
+        setHistory(previous => {
+          const current = previous.find(item => item.id === runId) ?? record;
+          return upsertExecutionHistory(previous, {
+            ...current, status: "error", error: message.message,
+            events: [...current.events, message], updatedAt: new Date().toISOString(),
+          });
+        });
         return;
       }
       setEvents(previous => [...previous, message]);
@@ -153,7 +160,14 @@ function App() {
     } catch (reason) {
       const message = String(reason);
       setError(previous => previous || message);
-      updateRecord({ status: "error", error: message });
+      setEvents(previous => [...previous, { type: "error", message }]);
+      setHistory(previous => {
+        const current = previous.find(item => item.id === runId) ?? record;
+        return upsertExecutionHistory(previous, {
+          ...current, status: "error", error: message,
+          events: [...current.events, { type: "error", message }], updatedAt: new Date().toISOString(),
+        });
+      });
     } finally {
       setRunning(false);
     }
@@ -162,7 +176,7 @@ function App() {
   function openHistoryRecord(record: ExecutionRecord) {
     setObjective(record.objective);
     setModel(record.modelId);
-    setEvents(record.events.filter((item): item is Exclude<WorkerEvent, { type: "result" | "error" }> => item.type !== "result" && item.type !== "error"));
+    setEvents(record.events.filter((item): item is Exclude<WorkerEvent, { type: "result" }> => item.type !== "result"));
     setResult(record.result ?? "");
     setError(record.error ?? "");
     setView("gateway");
