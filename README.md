@@ -19,7 +19,7 @@ Prefer local models. Cloud model sources are excluded unless the CEO explicitly 
 
 ## Development and verification
 
-A CEO can assign an Execution-role model and run a specialist manager analysis against a task. The manager checks dependencies, returns evidence, risks, blockers and next steps, and stores its report in the Execution Gateway. This is a real model call, but it does not yet execute external tools or mark tasks complete automatically.
+A CEO can assign an Execution-role model and run a specialist manager analysis against a task. The manager checks dependencies, returns evidence, risks, blockers and next steps, and stores its report in the Execution Gateway. It may propose actions only from sensitive-approved plugins; each one requires a separate CEO click. The analysis itself does not execute external tools or mark tasks complete automatically.
 
 The app is managed by the Zite runtime and currently depends on Zite authentication, API and database services. It is not yet a standalone Windows desktop build.
 
