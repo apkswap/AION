@@ -1,6 +1,6 @@
 # AION
 
-AION is the CEO-facing AI operations console. This repository branch is based on the original `AION.rar` source, not a separate demo or the MeAlpha Pro project.
+AION is the CEO-facing AI operations console. The source of truth for this branch is the original `AION.rar` archive in this repository; no separate MeAlpha Pro repository was modified.
 
 - Original application: `apps/aion`
 - Shared UI components: `packages/components`
