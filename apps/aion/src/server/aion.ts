@@ -18,14 +18,30 @@ export const WELCOME = "I'm MASTER AI. I'll run a discovery interview, log every
 export type Role = 'CEO' | 'Reviewer';
 
 export async function getRole(user: { email: string } | null | undefined): Promise<Role> {
-  if (!user) throw new ZiteError({ code: 'UNAUTHORIZED', message: 'Not signed in', userFacingMessage: 'Please sign in.' });
+  if (!user?.email?.trim()) {
+    throw new ZiteError({ code: 'UNAUTHORIZED', message: 'Not signed in', userFacingMessage: 'Please sign in.' });
+  }
+
+  const email = user.email.trim().toLowerCase();
+  const bootstrapOwner = (process.env as Record<string, string | undefined>)
+    .AION_BOOTSTRAP_OWNER_EMAIL?.trim().toLowerCase();
   const { records } = await zite.aionMembers.findAll({ limit: 200 });
-  if (records.length === 0) {
-    await zite.aionMembers.create({ record: { email: user.email, role: 'CEO' } });
+  const me = records.find((record) => record.email?.trim().toLowerCase() === email);
+  const hasCeo = records.some((record) => record.role === 'CEO');
+
+  if (me?.role === 'CEO') return 'CEO';
+
+  // The first person to sign in is never granted CEO automatically. Only the
+  // explicitly configured owner may bootstrap or recover the CEO role.
+  if (bootstrapOwner && email === bootstrapOwner && !hasCeo) {
+    if (me) await zite.aionMembers.update({ id: me.id, record: { role: 'CEO' } });
+    else await zite.aionMembers.create({ record: { email, role: 'CEO' } });
     return 'CEO';
   }
-  const me = records.find((r) => r.email?.toLowerCase() === user.email.toLowerCase());
-  return me?.role === 'CEO' ? 'CEO' : 'Reviewer';
+
+  if (me) return 'Reviewer';
+  await zite.aionMembers.create({ record: { email, role: 'Reviewer' } });
+  return 'Reviewer';
 }
 
 export async function requireCeo(user: { email: string } | null | undefined) {
