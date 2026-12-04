@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
-import { updateProject, GetDashboardOutputType } from 'zitejs/api';
+import { updateProject, GetDashboardOutputType } from '../local/client';
 import { Bar, PageHeader, StatusPill } from '../components/ui-bits';
 import DataTable, { Col } from '../components/DataTable';
 import NewProjectButton from '../components/NewProjectDialog';

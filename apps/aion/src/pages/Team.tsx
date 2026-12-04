@@ -6,7 +6,7 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
-import { members, MembersOutputType } from 'zitejs/api';
+import { members, MembersOutputType } from '../local/client';
 import { PageHeader, Panel, StatusPill } from '../components/ui-bits';
 import Confirm from '../components/Confirm';
 import { errMsg, useMe } from '../lib/me';

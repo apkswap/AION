@@ -6,7 +6,7 @@ import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
-import { getProject, regenerateDocs, updateProject, GetProjectOutputType } from 'zitejs/api';
+import { getProject, regenerateDocs, updateProject, GetProjectOutputType } from '../local/client';
 import { Bar, Empty, PageHeader, Panel, StatusPill } from '../components/ui-bits';
 import ChatPanel from '../components/ChatPanel';
 import DecisionsPanel from '../components/DecisionsPanel';

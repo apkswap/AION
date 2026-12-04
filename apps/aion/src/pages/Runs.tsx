@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { listRuns, ListRunsOutputType } from 'zitejs/api';
+import { listRuns, ListRunsOutputType } from '../local/client';
 import { PageHeader } from '../components/ui-bits';
 import RunsTable from '../components/RunsTable';
 import { errMsg } from '../lib/me';
