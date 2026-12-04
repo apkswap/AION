@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "npx tsgo --noEmit -p tsconfig.app.json --pretty",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json --pretty",
     "server:build": "esbuild src/local/server.ts --bundle --platform=node --format=esm --external:node:* --outfile=dist-server/aion-server.mjs",
     "build:standalone": "npm run build && npm run server:build"
   },

@@ -1,16 +1,16 @@
-name: AION source security tests
+name: AION standalone source checks
 
 on:
   push:
     branches:
-      - source/aion-secure-foundation-2026-12-03
+      - source/aion-mainline-2026-12-03
   pull_request:
     branches:
       - main
     paths:
-      - "apps/aion/server-kit/**"
-      - "apps/aion/src/api/**"
-      - "apps/aion/src/server/**"
+      - "apps/aion/**"
+      - "apps/desktop/**"
+      - "packages/components/**"
       - "package.json"
       - ".github/workflows/aion-source-security.yml"
 
@@ -18,48 +18,21 @@ permissions:
   contents: read
 
 jobs:
-  adapter-security:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24.22.3"
-      - name: Syntax-check standalone adapter
-        run: node --check apps/aion/server-kit/adapter.mjs
-      - name: Run adapter security regression tests
-        run: npm run test:adapter
-
-  app-build:
-    permissions:
-      contents: write
+  standalone-checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "24.22.3"
+          node-version: "22"
       - name: Install AION workspace dependencies
         run: npm install --no-audit --no-fund
-      - name: Generate AION API and database bindings
-        run: npx zitejs generate --app aion
-      - name: Validate Zite schema and generated API contracts
+      - name: Syntax-check standalone adapter
+        run: node --check apps/aion/server-kit/adapter.mjs
+      - name: Run adapter security regression tests
+        run: npm run test:adapter
+      - name: Type-check local AION
         run: npm run typecheck
-      - name: Type-check and build the original AION app
-        run: npm run build --workspace @project/aion
-      - name: Commit regenerated AION bindings
-        if: success()
-        shell: bash
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f apps/aion/.zite
-          if git diff --cached --quiet; then
-            echo "Generated bindings are already current."
-            exit 0
-          fi
-          git commit -m "Regenerate AION Zite API and database bindings"
-          branch="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
-          git push origin "HEAD:refs/heads/${branch}"
+      - name: Build AION frontend and local API server
+        run: npm run build:standalone --workspace @project/aion
