@@ -8,7 +8,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import { Switch } from '@project/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
-import { plugins, PluginsOutputType } from 'zitejs/api';
+import { plugins, PluginsOutputType } from '../local/client';
 import { errMsg } from '../lib/me';
 
 export type P = PluginsOutputType['plugins'][0];
@@ -41,7 +41,7 @@ export default function PluginDialog({ open, initial, onClose, onSaved }: { open
     const e: Record<string, string> = {};
     if (!v.name.trim()) e.name = 'Name is required.';
     if (http && !/^https?:\/\/.+/.test(v.baseUrl)) e.baseUrl = 'Enter the https:// address of your server or tunnel.';
-    if (v.secretName && !/^ZITE_[A-Z0-9_]+$/.test(v.secretName)) e.secretName = 'Use the form ZITE_MY_TOOL_KEY.';
+    if (v.secretName && !/^AION_[A-Z0-9_]+$/.test(v.secretName)) e.secretName = 'Use the form AION_MY_TOOL_KEY.';
     if (v.capabilities.length === 0) e.caps = 'Pick at least one capability.';
     setErr(e); if (Object.keys(e).length) return;
     setBusy(true);
@@ -60,7 +60,7 @@ export default function PluginDialog({ open, initial, onClose, onSaved }: { open
           {http && <>
             <div className="space-y-1"><Label>Base URL</Label><Input value={v.baseUrl} onChange={(e) => set('baseUrl', e.target.value)} placeholder="https://tools.yourdomain.com/openhands" />{err.baseUrl && <p className="text-xs text-destructive">{err.baseUrl}</p>}</div>
             <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-1 col-span-2"><Label>Secret name (optional)</Label><Input value={v.secretName} onChange={(e) => set('secretName', e.target.value.toUpperCase())} placeholder="ZITE_OPENHANDS_KEY" className="font-mono" />{err.secretName && <p className="text-xs text-destructive">{err.secretName}</p>}</div>
+              <div className="space-y-1 col-span-2"><Label>Secret name (optional)</Label><Input value={v.secretName} onChange={(e) => set('secretName', e.target.value.toUpperCase())} placeholder="AION_OPENHANDS_KEY" className="font-mono" />{err.secretName && <p className="text-xs text-destructive">{err.secretName}</p>}</div>
               <div className="space-y-1"><Label>Timeout (s)</Label><Input type="number" value={v.timeoutSeconds} onChange={(e) => set('timeoutSeconds', Number(e.target.value) || 60)} /></div>
             </div>
           </>}

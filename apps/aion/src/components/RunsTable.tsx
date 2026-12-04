@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
-import { ListRunsOutputType } from 'zitejs/api';
+import { ListRunsOutputType } from '../local/client';
 import { StatusPill } from './ui-bits';
 import DataTable, { Col } from './DataTable';
 import { fmtDate } from '../lib/me';

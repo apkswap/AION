@@ -5,7 +5,7 @@ import { Button } from '@project/components/ui/button';
 import { Textarea } from '@project/components/ui/textarea';
 import { Switch } from '@project/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
-import { listRuns, plugins, runTask, ListRunsOutputType, RunTaskOutputType } from 'zitejs/api';
+import { listRuns, plugins, runTask, ListRunsOutputType, RunTaskOutputType } from '../local/client';
 import { Panel } from './ui-bits';
 import RunsTable from './RunsTable';
 import { CAPS } from './PluginDialog';

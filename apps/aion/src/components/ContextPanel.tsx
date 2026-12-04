@@ -3,7 +3,7 @@ import { Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { getContext } from 'zitejs/api';
+import { getContext } from '../local/client';
 import { Panel } from './ui-bits';
 
 export default function ContextPanel({ projectId }: { projectId: string }) {

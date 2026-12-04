@@ -5,7 +5,7 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
-import { importSkill } from 'zitejs/api';
+import { importSkill } from '../local/client';
 import { CapPicker } from './PluginDialog';
 import { errMsg } from '../lib/me';
 

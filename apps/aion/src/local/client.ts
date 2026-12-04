@@ -46,3 +46,6 @@ export type ListDocumentsOutputType = any;
 export type ListRunsOutputType = any;
 export type ModelsOutputType = any;
 export type MembersOutputType = any;
+
+export type PluginsOutputType = any;
+export type RunTaskOutputType = any;
