@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
-import { getMe } from 'zitejs/api';
+import { getMe } from '../local/client';
 
 type Me = { role: 'CEO' | 'Reviewer'; email: string } | null;
 const Ctx = createContext<Me>(null);

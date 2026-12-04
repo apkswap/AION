@@ -5,7 +5,7 @@ import { Button } from '@project/components/ui/button';
 import { Textarea } from '@project/components/ui/textarea';
 import { Markdown } from '@project/components/markdown';
 import { cn } from '@project/components/lib/utils';
-import { sendAnswer, GetProjectOutputType } from 'zitejs/api';
+import { sendAnswer, GetProjectOutputType } from '../local/client';
 import { errMsg } from '../lib/me';
 
 type Msg = GetProjectOutputType['messages'][0];

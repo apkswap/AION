@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getDashboard, GetDashboardOutputType } from 'zitejs/api';
+import { getDashboard, GetDashboardOutputType } from '../local/client';
 import { toast } from 'sonner';
 import { errMsg } from './me';
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getStatus, GetStatusOutputType } from 'zitejs/api';
+import { getStatus, GetStatusOutputType } from '../local/client';
 
 /** Polls real platform status every 30s. null = loading, 'error' = unavailable. */
 export function useStatus() {
