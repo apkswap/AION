@@ -10,12 +10,16 @@ function message(text, kind = '') {
   status.textContent = text;
   status.dataset.kind = kind;
 }
-try {
-  const saved = await invoke('get_server_url');
-  if (saved) input.value = saved;
-} catch {
-  message('تنظیمات دسکتاپ در دسترس نیست. برنامه را دوباره اجرا کن.', 'error');
+
+async function restoreSavedWorkspace() {
+  try {
+    const saved = await invoke('get_server_url');
+    if (saved) input.value = saved;
+  } catch {
+    message('تنظیمات دسکتاپ در دسترس نیست. برنامه را دوباره اجرا کن.', 'error');
+  }
 }
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   button.disabled = true;
@@ -30,3 +34,5 @@ form.addEventListener('submit', async (event) => {
     button.disabled = false;
   }
 });
+
+void restoreSavedWorkspace();
