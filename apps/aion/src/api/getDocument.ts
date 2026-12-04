@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, ZiteError } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint, AionError } from '../local/endpoint';
+import { db } from '../local/db';
 import { first, getRole } from '../server/aion';
 
 export default createEndpoint({
@@ -13,14 +13,14 @@ export default createEndpoint({
   }),
   execute: async ({ input, context }) => {
     await getRole(context.user);
-    const d = await zite.aionDocuments.findOne({ id: input.id });
-    if (!d) throw new ZiteError({ code: 'NOT_FOUND', message: 'Not found', userFacingMessage: 'Document not found.' });
+    const d = await db.aionDocuments.findOne({ id: input.id });
+    if (!d) throw new AionError({ code: 'NOT_FOUND', message: 'Not found', userFacingMessage: 'Document not found.' });
     const pid = first(d.project) ?? '';
     const [comments, siblings, project, users] = await Promise.all([
-      zite.aionComments.findAll({ filters: { document: d.id }, sort: [{ field: 'createdAt', direction: 'asc' }], limit: 500 }),
-      pid ? zite.aionDocuments.findAll({ filters: { project: pid, kind: d.kind }, fields: ['version', 'status'], limit: 500 }) : Promise.resolve({ records: [] as { id: string; version?: number; status?: string }[] }),
-      pid ? zite.aionProjects.findOne({ id: pid }) : Promise.resolve(undefined),
-      zite.auth.findAllUsers({ limit: 500 }),
+      db.aionComments.findAll({ filters: { document: d.id }, sort: [{ field: 'createdAt', direction: 'asc' }], limit: 500 }),
+      pid ? db.aionDocuments.findAll({ filters: { project: pid, kind: d.kind }, fields: ['version', 'status'], limit: 500 }) : Promise.resolve({ records: [] as { id: string; version?: number; status?: string }[] }),
+      pid ? db.aionProjects.findOne({ id: pid }) : Promise.resolve(undefined),
+      db.auth.findAllUsers({ limit: 500 }),
     ]);
     const nameOf = (id?: string | string[]) => { const u = users.records.find((x) => x.id === first(id)); return u ? (u.name || u.email) : ''; };
     return {

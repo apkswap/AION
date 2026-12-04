@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
+import { createEndpoint } from '../local/endpoint';
 import { projectContext } from '../server/gateway';
 import { getRole } from '../server/aion';
 

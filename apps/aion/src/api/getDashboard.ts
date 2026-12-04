@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint } from '../local/endpoint';
+import { db } from '../local/db';
 import { getRole } from '../server/aion';
 
 const num = (v: unknown) => Number(v ?? 0);
@@ -15,13 +15,13 @@ export default createEndpoint({
   execute: async ({ context }) => {
     await getRole(context.user);
     const [p, k] = await Promise.all([
-      zite.sql({ query: `SELECT p."id", p."name", p."objective", p."status", p."interviewStep", p."createdAt",
+      db.sql({ query: `SELECT p."id", p."name", p."objective", p."status", p."interviewStep", p."createdAt",
         (SELECT COUNT(*) FROM "AionDocumentsAionProjects" l WHERE l."aionProjectsId" = p."id") AS docs,
         (SELECT COUNT(*) FROM "AionDecisionsAionProjects" l JOIN "AionDecisions" d ON d."id" = l."aionDecisionsId" WHERE l."aionProjectsId" = p."id" AND d."status" = 'Open') AS open_dec,
         (SELECT COUNT(*) FROM "AionPlanTasksAionProjects" l WHERE l."aionProjectsId" = p."id") AS tasks,
         (SELECT COUNT(*) FROM "AionPlanTasksAionProjects" l JOIN "AionPlanTasks" t ON t."id" = l."aionPlanTasksId" WHERE l."aionProjectsId" = p."id" AND t."status" = 'Done') AS done
         FROM "AionProjects" p ORDER BY p."createdAt" DESC LIMIT 500` }),
-      zite.sql({ query: `SELECT
+      db.sql({ query: `SELECT
         (SELECT COUNT(*) FROM "AionProjects" WHERE "status" IS DISTINCT FROM 'Archived') AS active,
         (SELECT COUNT(*) FROM "AionDocuments" WHERE "status" = 'In Review') AS in_review,
         (SELECT COUNT(*) FROM "AionDocuments" WHERE "status" = 'Approved') AS approved,
