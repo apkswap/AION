@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json --pretty",
     "server:build": "esbuild src/local/server.ts --bundle --platform=node --format=esm --external:node:* --outfile=dist-server/aion-server.mjs",
-    "build:standalone": "npm run build && npm run server:build"
+    "build:standalone": "npm run build && npm run server:build",
+    "test:local": "node --test src/local/server.test.mjs"
   },
   "dependencies": {
     "@amplitude/analytics-browser": "2.45.6",

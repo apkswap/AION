@@ -36,3 +36,6 @@ jobs:
         run: npm run typecheck
       - name: Build AION frontend and local API server
         run: npm run build:standalone --workspace @project/aion
+      - name: Test local sign-in and SQLite API
+        working-directory: apps/aion
+        run: npm run test:local
