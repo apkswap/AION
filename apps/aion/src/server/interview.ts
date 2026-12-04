@@ -1,4 +1,4 @@
-import { zite } from 'zitejs/db';
+import { db } from '../local/db';
 import { QUESTIONS } from './aion';
 import { chatJson, hasModel, Msg } from './llm';
 
@@ -24,8 +24,8 @@ Return ONLY JSON: {"objective": string|null (one-sentence objective, only if it 
 
 export async function interviewTurn(projectId: string, turn: number) {
   const [msgs, decs] = await Promise.all([
-    zite.aionMessages.findAll({ filters: { project: projectId }, sort: [{ field: 'createdAt', direction: 'asc' }], limit: 200 }),
-    zite.aionDecisions.findAll({ filters: { project: projectId }, limit: 300 }),
+    db.aionMessages.findAll({ filters: { project: projectId }, sort: [{ field: 'createdAt', direction: 'asc' }], limit: 200 }),
+    db.aionDecisions.findAll({ filters: { project: projectId }, limit: 300 }),
   ]);
   const log = decs.records.map((d) => `- [${d.status}] ${d.category}: ${d.title} — ${d.detail || ''}`).join('\n') || '(empty)';
   const transcript: Msg[] = msgs.records.slice(-40).map((m) => ({ role: m.role === 'CEO' ? 'user' : 'assistant', content: m.content ?? '' }));
@@ -37,7 +37,7 @@ export async function interviewTurn(projectId: string, turn: number) {
 }
 
 export async function proposeTasks(projectId: string, objective: string) {
-  const decs = await zite.aionDecisions.findAll({ filters: { project: projectId }, limit: 300 });
+  const decs = await db.aionDecisions.findAll({ filters: { project: projectId }, limit: 300 });
   const log = decs.records.map((d) => `- [${d.status}] ${d.category}: ${d.title} — ${d.detail || ''}`).join('\n');
   const r = await chatJson<{ tasks?: AiTask[] }>('Planning', [
     { role: 'system', content: 'You are MASTER AI. From the objective and decision log, produce a phased task plan in dependency order (5-12 tasks). The first task is always the CEO approving the Project Brief and HANDOFF.md. Each task: title, team (Executive, Engineering, Research, Security, Operations, Quality or Product), measurable acceptanceCriteria, dependsOn (exact title of an earlier task or ""). Only plan work supported by the log; open decisions become tasks to resolve them. Same language as the log. Return ONLY JSON {"tasks":[...]}.' },

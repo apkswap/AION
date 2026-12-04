@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { ZiteError } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { AionError } from '../local/endpoint';
+import { db } from '../local/db';
 import { chatJsonWithMeta } from './llm';
 import { first, projectData } from './aion';
 import { hashKey, projectContext } from './gateway';
@@ -30,19 +30,19 @@ export type ManagerReport = z.infer<typeof reportSchema>;
 
 export async function runSpecialistManager(projectId: string, taskId: string) {
   const started = Date.now();
-  const task = await zite.aionPlanTasks.findOne({ id: taskId });
+  const task = await db.aionPlanTasks.findOne({ id: taskId });
   if (!task || first(task.project) !== projectId) {
-    throw new ZiteError({ code: 'NOT_FOUND', message: 'Task not found in project', userFacingMessage: 'Task not found in this project.' });
+    throw new AionError({ code: 'NOT_FOUND', message: 'Task not found in project', userFacingMessage: 'Task not found in this project.' });
   }
-  const project = await zite.aionProjects.findOne({ id: projectId });
-  if (!project) throw new ZiteError({ code: 'NOT_FOUND', message: 'Project not found', userFacingMessage: 'Project not found.' });
+  const project = await db.aionProjects.findOne({ id: projectId });
+  if (!project) throw new AionError({ code: 'NOT_FOUND', message: 'Project not found', userFacingMessage: 'Project not found.' });
 
   const data = await projectData(projectId);
   const dependency = task.dependsOn?.trim();
   if (dependency) {
     const required = data.tasks.find((candidate) => candidate.title === dependency);
     if (!required || required.status !== 'Done') {
-      throw new ZiteError({
+      throw new AionError({
         code: 'BAD_REQUEST',
         message: `Dependency is not complete: ${dependency}`,
         userFacingMessage: `Complete the prerequisite task first: ${dependency}`,
@@ -53,7 +53,7 @@ export async function runSpecialistManager(projectId: string, taskId: string) {
   const team = task.team ?? 'Operations';
   const profile = profiles[team] ?? profiles.Operations;
   const context = await projectContext(projectId);
-  const { records: plugins } = await zite.aionPlugins.findAll({ filters: { enabled: true }, limit: 500 });
+  const { records: plugins } = await db.aionPlugins.findAll({ filters: { enabled: true }, limit: 500 });
   const availableTools = plugins
     .filter((plugin) => plugin.kind !== 'Skill' && !!plugin.baseUrl && plugin.allowsSensitiveData === true)
     .flatMap((plugin) => (plugin.capabilities ?? []).map((capability) => ({
@@ -109,7 +109,7 @@ Only recommend a dispatch when a matching capability exists in availableCapabili
         ? [...parsedReport.risks, 'Acceptance was not certified: this manager analysis did not execute verification tools.'].slice(0, 12)
         : parsedReport.risks,
     };
-    const run = await zite.aionRuns.create({
+    const run = await db.aionRuns.create({
       record: {
         task: task.title ?? '',
         capability: 'manager-execution',
@@ -127,7 +127,7 @@ Only recommend a dispatch when a matching capability exists in availableCapabili
     });
     return { runId: run.id, managerName: profile.name, team, modelName, modelId, report };
   } catch (error) {
-    await zite.aionRuns.create({
+    await db.aionRuns.create({
       record: {
         task: task.title ?? '',
         capability: 'manager-execution',

@@ -1,5 +1,5 @@
-import { zite } from 'zitejs/db';
-import type { AionPluginsRecordType } from 'zitejs/db';
+import { db } from '../local/db';
+import type { AionPluginsRecordType } from '../local/db';
 import { first, projectData } from './aion';
 
 export type Plugin = AionPluginsRecordType;
@@ -87,7 +87,7 @@ export async function timedFetch(url: string, init: RequestInit, seconds: number
 /** Compact project memory sent with every task so a plugin (or a resumed session) continues from the latest state. */
 export async function projectContext(projectId?: string) {
   if (!projectId) return null;
-  const p = await zite.aionProjects.findOne({ id: projectId });
+  const p = await db.aionProjects.findOne({ id: projectId });
   if (!p) return null;
   const { decisions, tasks, docs } = await projectData(projectId);
   const latest = (kind: string) => docs.filter((d) => d.kind === kind).sort((a, b) => (b.version ?? 0) - (a.version ?? 0))[0];

@@ -1,5 +1,5 @@
-import { zite } from 'zitejs/db';
-import { ZiteError } from 'zitejs/backend';
+import { db } from '../local/db';
+import { AionError } from '../local/endpoint';
 
 export const QUESTIONS: { category: string; title: string; ask: string }[] = [
   { category: 'Scope', title: 'First objective & completion result', ask: 'What is the first objective you want to give MASTER AI, and what concrete result would make you consider it complete?' },
@@ -19,57 +19,32 @@ export type Role = 'CEO' | 'Reviewer';
 
 export async function getRole(user: { email: string } | null | undefined): Promise<Role> {
   if (!user?.email?.trim()) {
-    throw new ZiteError({ code: 'UNAUTHORIZED', message: 'Not signed in', userFacingMessage: 'Please sign in.' });
+    throw new AionError({ code: 'UNAUTHORIZED', message: 'Not signed in', userFacingMessage: 'Please sign in.' });
   }
-
   const email = user.email.trim().toLowerCase();
-  const bootstrapOwner = (process.env as Record<string, string | undefined>)
-    .AION_BOOTSTRAP_OWNER_EMAIL?.trim().toLowerCase();
-  if (!bootstrapOwner) {
-    throw new ZiteError({
+  const { records } = await db.aionMembers.findAll({ filters: { email }, limit: 1 });
+  const member = records[0];
+  if (!member) {
+    throw new AionError({
       code: 'FORBIDDEN',
-      message: 'AION_BOOTSTRAP_OWNER_EMAIL is not configured.',
-      userFacingMessage: 'AION owner setup is incomplete. The administrator must configure AION_BOOTSTRAP_OWNER_EMAIL before anyone can receive AION access.',
+      message: 'This account has not been invited to AION.',
+      userFacingMessage: 'Your account does not have access to this AION workspace. Ask the CEO to invite your email address.',
     });
   }
-
-  const { records } = await zite.aionMembers.findAll({ limit: 500 });
-  const me = records.find((record) => record.email?.trim().toLowerCase() === email);
-
-  // The configured owner is authoritative. This also repairs any CEO record
-  // created by the old first-login bootstrap behavior.
-  if (email === bootstrapOwner) {
-    await Promise.all(records
-      .filter((record) => record.role === 'CEO' && record.email?.trim().toLowerCase() !== bootstrapOwner)
-      .map((record) => zite.aionMembers.update({ id: record.id, record: { role: 'Reviewer' } })));
-    if (me) {
-      if (me.role !== 'CEO') await zite.aionMembers.update({ id: me.id, record: { role: 'CEO' } });
-    } else {
-      await zite.aionMembers.create({ record: { email, role: 'CEO' } });
-    }
-    return 'CEO';
-  }
-
-  if (me?.role === 'CEO') {
-    await zite.aionMembers.update({ id: me.id, record: { role: 'Reviewer' } });
-    return 'Reviewer';
-  }
-  if (me) return 'Reviewer';
-  await zite.aionMembers.create({ record: { email, role: 'Reviewer' } });
-  return 'Reviewer';
+  return member.role === 'CEO' ? 'CEO' : 'Reviewer';
 }
 
 export async function requireCeo(user: { email: string } | null | undefined) {
-  if ((await getRole(user)) !== 'CEO') throw new ZiteError({ code: 'FORBIDDEN', message: 'CEO only', userFacingMessage: 'Only the CEO can do this.' });
+  if ((await getRole(user)) !== 'CEO') throw new AionError({ code: 'FORBIDDEN', message: 'CEO only', userFacingMessage: 'Only the CEO can do this.' });
 }
 
 export const first = (v?: string | string[]) => (Array.isArray(v) ? v[0] : v);
 
 export async function projectData(projectId: string) {
   const [decisions, tasks, docs] = await Promise.all([
-    zite.aionDecisions.findAll({ filters: { project: projectId }, sort: [{ field: 'createdAt', direction: 'asc' }], limit: 500 }),
-    zite.aionPlanTasks.findAll({ filters: { project: projectId }, sort: [{ field: 'order', direction: 'asc' }], limit: 500 }),
-    zite.aionDocuments.findAll({ filters: { project: projectId }, limit: 500 }),
+    db.aionDecisions.findAll({ filters: { project: projectId }, sort: [{ field: 'createdAt', direction: 'asc' }], limit: 500 }),
+    db.aionPlanTasks.findAll({ filters: { project: projectId }, sort: [{ field: 'order', direction: 'asc' }], limit: 500 }),
+    db.aionDocuments.findAll({ filters: { project: projectId }, limit: 500 }),
   ]);
   return { decisions: decisions.records, tasks: tasks.records, docs: docs.records };
 }
@@ -85,7 +60,7 @@ const DEFAULT_TASKS = [
 
 export async function ensureTasks(projectId: string, existing: number) {
   if (existing > 0) return;
-  await zite.aionPlanTasks.bulkCreate({
+  await db.aionPlanTasks.bulkCreate({
     records: DEFAULT_TASKS.map((t, i) => ({ ...t, project: [projectId], status: 'Todo', order: i + 1 })),
   });
 }
@@ -121,7 +96,7 @@ ${open.map((d) => `- ${d.title}`).join('\n') || '- None outstanding'}
 ${list(ds, 'Confirmed')}
 
 ## 3. Current implementation audit
-AION source inventory: React/Vite console, AI-driven discovery interview, decision log, versioned project documents, plugin gateway, model registry and execution history. The current backend is Zite-coupled; local-first desktop persistence and standalone runtime migration remain separate delivery work. This handoff is grounded in the supplied AION source inventory; no separate product repository was used as the working source.
+AION source inventory: React/Vite console, AI-driven discovery interview, decision log, versioned project documents, plugin gateway, model registry and execution history. Desktop runtime and data persistence are local to this installation.
 
 ## 4. Organization design and approval boundaries
 - **CEO** — gives objectives, answers questions, sole approver of documents and consequential actions.
@@ -156,8 +131,8 @@ ${ts[1]?.title ?? ts[0]?.title ?? '—'}
 }
 
 export async function generateDocs(projectId: string) {
-  const project = await zite.aionProjects.findOne({ id: projectId });
-  if (!project) throw new ZiteError({ code: 'NOT_FOUND', message: 'Project not found', userFacingMessage: 'Project not found.' });
+  const project = await db.aionProjects.findOne({ id: projectId });
+  if (!project) throw new AionError({ code: 'NOT_FOUND', message: 'Project not found', userFacingMessage: 'Project not found.' });
   let { decisions, tasks, docs } = await projectData(projectId);
   if (tasks.length === 0) {
     await ensureTasks(projectId, 0);
@@ -167,12 +142,12 @@ export async function generateDocs(projectId: string) {
   const name = project.name ?? 'Untitled';
   const obj = project.objective ?? '';
   const vb = next('Project Brief'), vh = next('HANDOFF.md'), vt = next('Task Plan');
-  await zite.aionDocuments.bulkCreate({
+  await db.aionDocuments.bulkCreate({
     records: [
       { title: `Project Brief v${vb}`, kind: 'Project Brief', version: vb, content: briefMd(name, obj, decisions, vb), status: 'Draft', project: [projectId] },
       { title: `HANDOFF.md v${vh}`, kind: 'HANDOFF.md', version: vh, content: handoffMd(name, obj, decisions, tasks, vh), status: 'Draft', project: [projectId] },
       { title: `Task Plan v${vt}`, kind: 'Task Plan', version: vt, content: taskPlanMd(name, tasks, vt), status: 'Draft', project: [projectId] },
     ],
   });
-  await zite.aionProjects.update({ id: projectId, record: { status: 'In Review' } });
+  await db.aionProjects.update({ id: projectId, record: { status: 'In Review' } });
 }
