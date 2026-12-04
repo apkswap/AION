@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Loader2, Network, Play, RotateCcw, Search } from 'lucide-react';
 import { toast } from 'sonner';
-import { listExecutions, runTask } from 'zitejs/api';
+import { listExecutions, runTask } from '../local/client';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';

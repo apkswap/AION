@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
-import { listDocuments, ListDocumentsOutputType } from 'zitejs/api';
+import { listDocuments, ListDocumentsOutputType } from '../local/client';
 import { PageHeader, StatusPill } from '../components/ui-bits';
 import DataTable, { Col } from '../components/DataTable';
 import { errMsg, fmtDate } from '../lib/me';

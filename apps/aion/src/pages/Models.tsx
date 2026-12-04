@@ -3,7 +3,7 @@ import { Activity, Cloud, Cpu, Loader2, Pencil, Plus, ShieldCheck, Trash2, Walle
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { models, testModel, ModelsOutputType } from 'zitejs/api';
+import { models, testModel, ModelsOutputType } from '../local/client';
 import { cn } from '@project/components/lib/utils';
 import { Empty, PageHeader, Panel } from '../components/ui-bits';
 import ModelDialog, { M } from '../components/ModelDialog';

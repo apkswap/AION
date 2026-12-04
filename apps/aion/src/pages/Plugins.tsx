@@ -3,7 +3,7 @@ import { Activity, BookOpen, Download, Pencil, Plug, Plus, ServerCog, ShieldChec
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { plugins, testPlugin } from 'zitejs/api';
+import { plugins, testPlugin } from '../local/client';
 import { cn } from '@project/components/lib/utils';
 import { Empty, PageHeader, Panel } from '../components/ui-bits';
 import PluginDialog, { P } from '../components/PluginDialog';
