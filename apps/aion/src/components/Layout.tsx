@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, FolderKanban, FileText, ShieldCheck, Users, Plug, History, Cpu, Network,
-  PanelLeftClose, PanelLeftOpen, Search, Moon, Sun, type LucideIcon,
+  PanelLeftClose, PanelLeftOpen, Search, Moon, Sun, LogOut, type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@project/components/lib/utils';
 import { Button } from '@project/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@project/components/ui/tooltip';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@project/components/ui/command';
 import { useMe } from '../lib/me';
+import { useAuth } from '../local/auth';
 import { useTheme } from '../lib/status';
 import StatusBar from './StatusBar';
 
@@ -33,6 +34,7 @@ export const NAV: { group: string; items: Item[] }[] = [
 
 export default function Layout() {
   const me = useMe();
+  const { logout } = useAuth();
   const nav = useNavigate();
   const [dark, setDark] = useTheme();
   const [compact, setCompact] = useState(() => localStorage.getItem('aion-compact') === '1');
@@ -83,6 +85,7 @@ export default function Layout() {
             </button>
             <StatusBar />
             <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => setDark(!dark)} aria-label="Toggle theme">{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
+            <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => void logout()} aria-label="Sign out"><LogOut className="h-4 w-4" /></Button>
             <div className="hidden sm:flex items-center gap-2 ps-3 border-s shrink-0">
               <div className="h-7 w-7 rounded-full bg-secondary grid place-items-center text-xs font-semibold uppercase">{me.email[0]}</div>
               <div className="leading-tight"><div className="text-xs font-medium max-w-[140px] truncate">{me.email}</div><div className="text-[10px] text-primary font-semibold">{me.role}</div></div>

@@ -1,32 +1,42 @@
 # AION
 
-AION is the CEO-facing AI operations console. The source of truth for this branch is the original `AION.rar` archive in this repository; no separate MeAlpha Pro repository was modified.
+AION is a private AI operations console for project discovery, planning, approvals, model routing and controlled tool execution.
 
-- Original application: `apps/aion`
-- Shared UI components: `packages/components`
-- Plugin adapter and Docker example: `apps/aion/server-kit`
-- Product and platform boundary: `apps/aion/OVERVIEW.md`
+## Windows desktop
 
-## Current capabilities
+The desktop app is a native Tauri window that starts an embedded Node.js service on loopback and stores application data in a local SQLite database. The frontend, API, authentication and database are packaged with the installer.
 
-Adaptive discovery interview, decision tracking, versioned project documents, CEO approvals, local/cloud model registry, capability-based plugin gateway, sensitive-data routing, specialist manager analyses for seven teams, execution history, graph inspection and Markdown evidence reports.
+- No hosted workspace address is required.
+- The first launch creates the local CEO owner account.
+- The CEO can invite reviewer accounts from Team & Access.
+- Projects, decisions, documents, tasks, models, plugins and run history are stored on this computer.
+- AI models and HTTP plugins are optional connections that the owner configures. The desktop app does not require a hosted AION web service.
 
-## First-run security setup
+## First launch
 
-Keep the server-side environment variable `AION_BOOTSTRAP_OWNER_EMAIL` set to the exact email address that must own AION. AION will not promote the first visitor; the configured owner is authoritative and any legacy first-login CEO is demoted. Without this setting, the app fails closed.
+1. Install and open AION.
+2. Create the first owner account with your name, email and a strong password (at least 12 characters).
+3. Sign in. The account is the local CEO owner.
+4. Invite reviewers from Team & Access. Invited users activate their accounts from the sign-in screen.
 
-Prefer local models. Cloud model sources are excluded unless the CEO explicitly enables project-data sharing. Paid models are blocked by default and require the server-side `AION_ALLOW_PAID_MODELS=true` switch after explicit approval. Imported GitHub skills start disabled and cannot receive sensitive data. Review a skill before enabling it.
+## Local data and security
 
-## Development and verification
+The desktop app stores its SQLite database and service log in the operating-system application data folder. The Rust desktop host binds the local API to 127.0.0.1 on an available port. Passwords are stored as salted scrypt hashes; session tokens are held in HttpOnly, SameSite cookies and only their hashes are stored in SQLite.
 
-A CEO can assign an Execution-role model and run a specialist manager analysis against a task. The manager checks dependencies, returns evidence, risks, blockers and next steps, and stores its report in the Execution Gateway. It may propose actions only from sensitive-approved plugins; each one requires a separate CEO click. The analysis itself does not execute external tools or mark tasks complete automatically.
+Model and plugin endpoints are separate integrations. Remote endpoints must use HTTPS; HTTP is allowed only for loopback services. Paid model use is blocked by default and requires an explicit local environment setting.
 
-The app is managed by the Zite runtime and currently depends on Zite authentication, API and database services. It is not yet a standalone Windows desktop build.
+## Build on Windows
 
-Run the dependency-free adapter checks with:
+Install Node.js 22+ and the stable Rust toolchain, then run from the repository root:
 
-```sh
-npm run test:adapter
+```powershell
+npm install
+cd apps/desktop
+npm run desktop:build
 ```
 
-See `apps/aion/server-kit/README.md` for the self-hosted plugin adapter. See `apps/aion/OVERVIEW.md` for implemented capabilities and migration boundaries.
+The MSI and NSIS installers are produced under src-tauri/target/release/bundle/.
+
+## Product boundaries
+
+The current desktop runtime is online when it calls configured AI or plugin providers, but the AION app, account system and project database run locally. Voice pipeline, automatic PC/VPS workers and fully autonomous external actions are not implied by this desktop shell. Specialist manager analyses create evidence reports and proposals; consequential plugin actions require an explicit CEO dispatch.

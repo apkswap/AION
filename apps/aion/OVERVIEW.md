@@ -1,38 +1,41 @@
 # AION
 
-AION is the CEO-facing AI operations console. Its original source is a React/Vite application with a Zite-backed API and database.
+AION is a private AI operations console built from a React/Vite frontend and a local Node.js API.
 
-## Implemented in this source
+## Included capabilities
 
-- MASTER AI discovery interview with adaptive model-driven questions, a decision log (Confirmed / Proposed / Assumed / Open), and versioned Project Brief, HANDOFF.md and Task Plan documents.
-- CEO/reviewer roles, version-specific document approval, project/task tracking and reviewer comments.
-- Model registry for OpenAI-compatible endpoints. Local models are eligible by default; cloud models receive project data only when the CEO explicitly opts in. Paid model sources are blocked unless the owner explicitly sets `AION_ALLOW_PAID_MODELS=true` in the server environment.
+- MASTER AI discovery interview with an adaptive question flow and a decision log (Confirmed / Proposed / Assumed / Open).
+- Versioned Project Brief, HANDOFF.md and Task Plan documents.
+- Local CEO and Reviewer accounts, version-specific approval and reviewer comments.
+- Model registry for OpenAI-compatible endpoints. Local models are eligible by default; cloud models receive project data only when explicitly allowed. Paid model sources are blocked unless AION_ALLOW_PAID_MODELS=true is set in the local service environment.
 - Plugin gateway with capability routing, priority fallback, sensitive-data allowlisting, per-dispatch idempotency keys and stored execution evidence.
 - Execution Gateway with a graph, node inspector, event timeline, retry and Markdown report export.
-- Specialist managers for Executive, Product, Engineering, Research, Security, Operations and Quality teams. A CEO can run a manager analysis on a task; it uses the dedicated Execution model role, checks task dependencies, returns a structured evidence/risk/next-step report and records the run. It may propose actions only from plugins approved for sensitive data; each dispatch requires a separate CEO click. Manager analysis does not claim to execute tools or mark tasks complete.
-- GitHub skill import, now restricted to HTTPS raw GitHub files; imported skills are disabled and cannot receive sensitive data until reviewed.
+- Specialist managers for Executive, Product, Engineering, Research, Security, Operations and Quality teams. Their reports distinguish supplied evidence from recommendations; they do not claim to execute tools or mark tasks complete.
+- GitHub skill import, restricted to HTTPS raw GitHub files. Imported skills start disabled and cannot receive sensitive data until reviewed.
 
-## Security baseline added to the original source
+## Standalone runtime
 
-- CEO privileges are no longer granted to the first person who signs in. The server must keep `AION_BOOTSTRAP_OWNER_EMAIL` set to the exact owner email; this owner is authoritative and legacy first-login CEO records are demoted.
+The Windows app bundles the AION frontend, API server and a Node.js runtime. The API server listens only on loopback, and SQLite keeps projects, messages, decisions, documents, comments, tasks, members, models, plugins and run history on the user's computer.
+
+The first local account becomes CEO. The CEO can add invited Reviewer accounts from Team & Access. Passwords are salted and hashed with scrypt; sessions use random tokens in HttpOnly, SameSite cookies, with token hashes persisted in SQLite.
+
+## Security baseline
+
+- CEO-only operations are enforced in API handlers, not only hidden in the UI.
+- Only the local CEO can create, edit or remove members; the CEO owner cannot be removed or replaced from the member screen.
 - Sensitive plugin execution remains CEO-only and only uses plugins explicitly marked as allowed for sensitive data.
 - Execution history and request/response evidence are CEO-only.
 - Specialist manager analyses are treated as sensitive and use local models or cloud models explicitly approved for project data.
-- Plugin URLs require HTTPS; HTTP is accepted only for loopback services.
+- Remote plugin URLs require HTTPS; HTTP is accepted only for loopback services.
 - Missing configured plugin secrets fail closed.
 - Plugin responses are time- and size-bounded; each dispatch receives a fresh idempotency key.
-- The server-kit adapter requires a 32-character key, executes fixed argv with `shell: false`, and applies request/output/time/concurrency/cache limits.
-- Docker publishes the adapter on host loopback only.
+- The server-kit adapter requires a 32-character key, executes fixed argv with shell: false, and applies request/output/time/concurrency/cache limits.
 
-## Current platform boundary
+## Data and runtime paths
 
-The source still depends on `zitejs/api`, `zitejs/db` and Zite-managed authentication/storage. It is not yet a standalone/offline Windows desktop application. The local-first Tauri/SQLite migration, specialist-agent handoffs, PC/VPS workers and voice pipeline are separate unfinished phases; they must be built against this source rather than replacing it with an unrelated demo.
+- SQLite data: the desktop app's OS-specific application data directory (AION_DATA_DIR).
+- Local service: loopback only; the Rust host chooses an unused port at launch.
+- Server diagnostics: aion-server.log beside the local database.
+- Node.js and the frontend are bundled with the Windows installer.
 
-## Setup requirements
-
-1. Configure the Zite server environment variable `AION_BOOTSTRAP_OWNER_EMAIL` before first login.
-2. Configure at least one model source. Prefer a local Ollama or LM Studio endpoint. A cloud model is eligible only with an explicit project-data opt-in.
-3. For each HTTP plugin, configure its server-side secret and use HTTPS (or loopback HTTP for local development).
-4. For a self-hosted adapter, use `apps/aion/server-kit/README.md` and generate a unique `AION_KEY` of at least 32 characters.
-
-The standalone adapter regression suite runs with `npm run test:adapter`.
+The standalone adapter regression suite runs with npm run test:adapter.
