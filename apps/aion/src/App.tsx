@@ -1,7 +1,8 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { useAuth } from 'zitejs/auth';
+import { useAuth } from './local/auth';
 import { Toaster } from '@project/components/ui/sonner';
 import { MeProvider, Splash } from './lib/me';
+import AuthScreen from './components/AuthScreen';
 import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import Projects from './pages/Projects';
@@ -18,7 +19,8 @@ document.documentElement.classList.toggle('dark', localStorage.getItem('aion-the
 
 export default function App() {
   const { user, isLoading } = useAuth();
-  if (isLoading || !user) return <Splash />;
+  if (isLoading) return <Splash />;
+  if (!user) return <AuthScreen />;
   return (
     <MeProvider>
       <BrowserRouter>
