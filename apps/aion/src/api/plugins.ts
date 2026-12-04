@@ -19,7 +19,7 @@ export default createEndpoint({
     if (input.action === 'save' && input.plugin) {
       await requireCeo(context.user);
       const { id, health, lastChecked, ...p } = input.plugin;
-      if (p.secretName && !/^ZITE_[A-Z0-9_]+$/.test(p.secretName)) throw new AionError({ code: 'BAD_REQUEST', message: 'bad secret', userFacingMessage: 'Secret name must look like ZITE_MY_TOOL_KEY.' });
+      if (p.secretName && !/^AION_[A-Z0-9_]+$/.test(p.secretName)) throw new AionError({ code: 'BAD_REQUEST', message: 'bad secret', userFacingMessage: 'Secret name must look like AION_MY_TOOL_KEY.' });
       if (p.kind === 'HTTP Service' && p.baseUrl) {
         let url: URL;
         try { url = new URL(p.baseUrl); }
