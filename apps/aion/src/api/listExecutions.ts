@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint } from '../local/endpoint';
+import { db } from '../local/db';
 import { requireCeo } from '../server/aion';
 
 const attempt = z.object({
@@ -20,7 +20,7 @@ export default createEndpoint({
   outputSchema: z.object({ executions: z.array(execution) }),
   execute: async ({ context }) => {
     await requireCeo(context.user);
-    const r = await zite.sql({ query: `SELECT r."id", r."task", r."capability", r."status", r."attempt", r."sensitive", r."request", r."response", r."error", r."durationMs", r."createdAt", r."idempotencyKey",
+    const r = await db.sql({ query: `SELECT r."id", r."task", r."capability", r."status", r."attempt", r."sensitive", r."request", r."response", r."error", r."durationMs", r."createdAt", r."idempotencyKey",
       pl."name" AS plugin, pr."name" AS project, pr."id" AS pid
       FROM "AionRuns" r
       LEFT JOIN "AionPluginsAionRuns" lp ON lp."aionRunsId" = r."id" LEFT JOIN "AionPlugins" pl ON pl."id" = lp."aionPluginsId"

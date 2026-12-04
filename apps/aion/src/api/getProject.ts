@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, ZiteError } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint, AionError } from '../local/endpoint';
+import { db } from '../local/db';
 import { getRole, projectData } from '../server/aion';
 import { interviewTotal } from '../server/interview';
 
@@ -18,10 +18,10 @@ export default createEndpoint({
   }),
   execute: async ({ input, context }) => {
     await getRole(context.user);
-    const p = await zite.aionProjects.findOne({ id: input.id });
-    if (!p) throw new ZiteError({ code: 'NOT_FOUND', message: 'Not found', userFacingMessage: 'Project not found.' });
+    const p = await db.aionProjects.findOne({ id: input.id });
+    if (!p) throw new AionError({ code: 'NOT_FOUND', message: 'Not found', userFacingMessage: 'Project not found.' });
     const [msgs, data] = await Promise.all([
-      zite.aionMessages.findAll({ filters: { project: input.id }, sort: [{ field: 'createdAt', direction: 'asc' }], limit: 2000 }),
+      db.aionMessages.findAll({ filters: { project: input.id }, sort: [{ field: 'createdAt', direction: 'asc' }], limit: 2000 }),
       projectData(input.id),
     ]);
     return {
