@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, ZiteError } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint, AionError } from '../local/endpoint';
+import { db } from '../local/db';
 import { requireCeo } from '../server/aion';
 
 const MAX_SKILL_BYTES = 90_000;
@@ -13,13 +13,13 @@ const toRaw = (value: string) =>
 function skillUrl(value: string): URL {
   let url: URL;
   try { url = new URL(toRaw(value)); }
-  catch { throw new ZiteError({ code: 'BAD_REQUEST', message: 'invalid URL', userFacingMessage: 'Use a direct HTTPS GitHub raw file URL.' }); }
+  catch { throw new AionError({ code: 'BAD_REQUEST', message: 'invalid URL', userFacingMessage: 'Use a direct HTTPS GitHub raw file URL.' }); }
   if (
     url.protocol !== 'https:' ||
     !ALLOWED_HOSTS.has(url.hostname.toLowerCase()) ||
     url.username || url.password || url.port || url.search || url.hash
   ) {
-    throw new ZiteError({ code: 'BAD_REQUEST', message: 'URL not allowed', userFacingMessage: 'Skills can only be imported from a direct HTTPS raw.githubusercontent.com file URL.' });
+    throw new AionError({ code: 'BAD_REQUEST', message: 'URL not allowed', userFacingMessage: 'Skills can only be imported from a direct HTTPS raw.githubusercontent.com file URL.' });
   }
   return url;
 }
@@ -27,13 +27,13 @@ function skillUrl(value: string): URL {
 async function readSkillText(response: Response): Promise<string> {
   const declared = Number(response.headers.get('content-length') ?? 0);
   if (declared > MAX_SKILL_BYTES) {
-    throw new ZiteError({ code: 'BAD_REQUEST', message: 'skill too large', userFacingMessage: 'The skill file must be 90 KB or smaller.' });
+    throw new AionError({ code: 'BAD_REQUEST', message: 'skill too large', userFacingMessage: 'The skill file must be 90 KB or smaller.' });
   }
   const type = (response.headers.get('content-type') ?? '').toLowerCase();
   if (type && !type.startsWith('text/') && !type.includes('application/octet-stream')) {
-    throw new ZiteError({ code: 'BAD_REQUEST', message: 'not a text file', userFacingMessage: 'The URL must point to a text-based SKILL.md file.' });
+    throw new AionError({ code: 'BAD_REQUEST', message: 'not a text file', userFacingMessage: 'The URL must point to a text-based SKILL.md file.' });
   }
-  if (!response.body) throw new ZiteError({ code: 'BAD_REQUEST', message: 'empty response', userFacingMessage: 'The skill file was empty.' });
+  if (!response.body) throw new AionError({ code: 'BAD_REQUEST', message: 'empty response', userFacingMessage: 'The skill file was empty.' });
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -46,7 +46,7 @@ async function readSkillText(response: Response): Promise<string> {
       total += value.byteLength;
       if (total > MAX_SKILL_BYTES) {
         await reader.cancel();
-        throw new ZiteError({ code: 'BAD_REQUEST', message: 'skill too large', userFacingMessage: 'The skill file must be 90 KB or smaller.' });
+        throw new AionError({ code: 'BAD_REQUEST', message: 'skill too large', userFacingMessage: 'The skill file must be 90 KB or smaller.' });
       }
       text += decoder.decode(value, { stream: true });
     }
@@ -73,7 +73,7 @@ export default createEndpoint({
     try {
       const response = await fetch(url, { signal: controller.signal, redirect: 'error' });
       if (!response.ok) {
-        throw new ZiteError({
+        throw new AionError({
           code: 'BAD_REQUEST',
           message: `fetch ${response.status}`,
           userFacingMessage: `Could not download that file (HTTP ${response.status}). Use a direct link to a public SKILL.md file.`,
@@ -81,9 +81,9 @@ export default createEndpoint({
       }
       text = await readSkillText(response);
     } catch (error) {
-      if (error instanceof ZiteError) throw error;
+      if (error instanceof AionError) throw error;
       const timedOut = (error as Error).name === 'AbortError';
-      throw new ZiteError({
+      throw new AionError({
         code: 'BAD_REQUEST',
         message: timedOut ? 'skill fetch timed out' : (error as Error).message,
         userFacingMessage: timedOut ? 'Skill download timed out after 15 seconds.' : 'Could not safely download that skill file.',
@@ -95,7 +95,7 @@ export default createEndpoint({
     const fm = text.match(/^---\s*\n([\s\S]*?)\n---/);
     const meta = (key: string) => fm?.[1].match(new RegExp(`^${key}:\\s*(.+)$`, 'm'))?.[1].trim().replace(/^["']|["']$/g, '');
     const name = input.name?.trim() || meta('name') || url.pathname.split('/').pop()?.replace(/\.md$/i, '') || 'Imported skill';
-    const p = await zite.aionPlugins.create({ record: {
+    const p = await db.aionPlugins.create({ record: {
       name,
       kind: 'Skill',
       description: meta('description') ?? '',

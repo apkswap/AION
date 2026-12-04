@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint } from '../local/endpoint';
+import { db } from '../local/db';
 import { requireCeo } from '../server/aion';
 import { authHeaders, baseOf, hashKey, inferCapability, projectContext, timedFetchText } from '../server/gateway';
 
@@ -12,7 +12,7 @@ export default createEndpoint({
   outputSchema: z.object({ status: z.enum(['Success', 'Failed', 'No Plugin']), capability: z.string(), plugin: z.string(), output: z.string(), attempts: z.array(attempt), skillsUsed: z.array(z.string()) }),
   execute: async ({ input, context }) => {
     await requireCeo(context.user);
-    const { records: all } = await zite.aionPlugins.findAll({ filters: { enabled: true }, sort: [{ field: 'priority', direction: 'asc' }], limit: 500 });
+    const { records: all } = await db.aionPlugins.findAll({ filters: { enabled: true }, sort: [{ field: 'priority', direction: 'asc' }], limit: 500 });
     const capability = input.capability || inferCapability(input.task, all);
     const allowed = all.filter((p) => !input.sensitive || p.allowsSensitiveData);
     const skills = allowed.filter((p) => p.kind === 'Skill' && (p.capabilities ?? []).includes(capability)).slice(0, 8);
@@ -33,7 +33,7 @@ export default createEndpoint({
     if (services.length === 0) {
       const why = all.some((p) => p.kind !== 'Skill' && (p.capabilities ?? []).includes(capability))
         ? 'Matching plugins exist but none may receive sensitive data.' : `No enabled HTTP plugin offers "${capability}".`;
-      await zite.aionRuns.create({ record: { task: input.task, capability, sensitive: input.sensitive, status: 'No Plugin', attempt: 0, idempotencyKey, project, error: why, plugin: skills[0] ? [skills[0].id] : null,
+      await db.aionRuns.create({ record: { task: input.task, capability, sensitive: input.sensitive, status: 'No Plugin', attempt: 0, idempotencyKey, project, error: why, plugin: skills[0] ? [skills[0].id] : null,
         response: skills.length ? `Skills matched (instructions ready for a model): ${skills.map((s) => s.name).join(', ')}` : '' } });
       return { status: 'No Plugin', capability, plugin: '', output: why, attempts, skillsUsed: skills.map((s) => s.name ?? '') };
     }
@@ -56,10 +56,10 @@ export default createEndpoint({
         error = (e as Error).name === 'AbortError' ? `Timed out after ${p.timeoutSeconds || 60}s` : (e as Error).message;
       }
       const durationMs = Date.now() - t0;
-      await zite.aionRuns.create({ record: { task: input.task, capability, sensitive: input.sensitive, status, attempt: i + 1, idempotencyKey, project, plugin: [p.id],
+      await db.aionRuns.create({ record: { task: input.task, capability, sensitive: input.sensitive, status, attempt: i + 1, idempotencyKey, project, plugin: [p.id],
         request: JSON.stringify({ ...payload, context: ctx ? '(project context attached)' : null, skills: payload.skills.map((s) => s.name) }), response: output, error, durationMs } });
       attempts.push({ plugin: p.name ?? '', status, error, durationMs });
-      await zite.aionPlugins.update({ id: p.id, record: { health: status === 'Success' || error.startsWith('HTTP') ? 'Online' : 'Offline', lastChecked: new Date().toISOString() } });
+      await db.aionPlugins.update({ id: p.id, record: { health: status === 'Success' || error.startsWith('HTTP') ? 'Online' : 'Offline', lastChecked: new Date().toISOString() } });
       if (status === 'Success') return { status, capability, plugin: p.name ?? '', output, attempts, skillsUsed: skills.map((s) => s.name ?? '') };
     }
     return { status: 'Failed', capability, plugin: '', output: 'Every matching plugin failed. See attempts.', attempts, skillsUsed: skills.map((s) => s.name ?? '') };
