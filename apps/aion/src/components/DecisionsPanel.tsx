@@ -7,7 +7,7 @@ import { Label } from '@project/components/ui/label';
 import { Textarea } from '@project/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
-import { saveDecision, GetProjectOutputType } from 'zitejs/api';
+import { saveDecision, GetProjectOutputType } from '../local/client';
 import { Empty, Panel, StatusPill } from './ui-bits';
 import Confirm from './Confirm';
 import { errMsg } from '../lib/me';

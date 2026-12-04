@@ -7,7 +7,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Markdown } from '@project/components/markdown';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
-import { addComment, documentAction, getDocument, GetDocumentOutputType } from 'zitejs/api';
+import { addComment, documentAction, getDocument, GetDocumentOutputType } from '../local/client';
 import { cn } from '@project/components/lib/utils';
 import { PageHeader, Panel, StatusPill } from '../components/ui-bits';
 import { errMsg, fmtDate, useMe } from '../lib/me';

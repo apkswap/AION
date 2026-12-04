@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { FolderKanban, ShieldCheck, CheckCircle2, CircleHelp, OctagonAlert } from 'lucide-react';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { listDocuments, ListDocumentsOutputType } from 'zitejs/api';
+import { listDocuments, ListDocumentsOutputType } from '../local/client';
 import { Bar, Empty, Kpi, PageHeader, Panel, StatusPill } from '../components/ui-bits';
 import NewProjectButton from '../components/NewProjectDialog';
 import { useDashboard } from '../lib/useDashboard';

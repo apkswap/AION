@@ -8,7 +8,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import { DatePicker } from '@project/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
-import { saveTask, executeManagerTask, runTask, GetProjectOutputType } from 'zitejs/api';
+import { saveTask, executeManagerTask, runTask, GetProjectOutputType } from '../local/client';
 import { StatusPill } from './ui-bits';
 import DataTable, { Col } from './DataTable';
 import Confirm from './Confirm';
