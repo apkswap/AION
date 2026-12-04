@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tauri dev",
     "prepare:app": "npm --prefix ../aion run build:standalone && node scripts/prepare.mjs",
-    "desktop:build": "npm run prepare:app && tauri build"
+    "desktop:build": "tauri build"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.5.0"

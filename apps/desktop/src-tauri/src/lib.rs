@@ -27,7 +27,7 @@ fn resource_or_dev(app: &tauri::App, relative: &str) -> Result<std::path::PathBu
     Err(format!("AION runtime resource is missing: {relative}"))
 }
 
-fn start_backend(app: &tauri::App) -> Result<Child, Box<dyn std::error::Error>> {
+fn start_backend(app: &tauri::App) -> Result<(Child, u16), Box<dyn std::error::Error>> {
     let node_name = if cfg!(windows) { "node.exe" } else { "node" };
     let node = resource_or_dev(app, node_name)?;
     let server = resource_or_dev(app, "aion-server.mjs")?;
@@ -98,20 +98,19 @@ fn start_backend(app: &tauri::App) -> Result<Child, Box<dyn std::error::Error>> 
         return Err(format!("AION returned an unexpected local service address: {ready}").into());
     }
 
-    Ok(child)
+    Ok((child, port))
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let mut app = tauri::Builder::default()
         .setup(|app| {
-            let child = start_backend(app)?;
+            let (child, port) = start_backend(app)?;
             app.manage(BackendProcess(Mutex::new(Some(child))));
 
             let window = app
                 .get_webview_window("main")
                 .ok_or("AION's main window was not created")?;
-            let port = std::env::var("AION_PORT").unwrap_or_else(|_| "18765".to_string());
             let url = Url::parse(&format!("http://127.0.0.1:{port}/"))?;
             window.navigate(url)?;
             window.set_focus()?;
