@@ -1,5 +1,5 @@
-import { zite } from 'zitejs/db';
-import type { AionModelsRecordType } from 'zitejs/db';
+import { db } from '../local/db';
+import type { AionModelsRecordType } from '../local/db';
 import { timedFetch } from './gateway';
 
 export type Role = 'Interview' | 'Planning' | 'Execution';
@@ -23,7 +23,7 @@ const toSource = (m: AionModelsRecordType): Source => {
 
 /** Models allowed for a role, in priority order. Cloud models need explicit permission to receive project data. */
 export async function modelsFor(role: Role): Promise<Source[]> {
-  const { records } = await zite.aionModels.findAll({ sort: [{ field: 'priority', direction: 'asc' }], limit: 100 });
+  const { records } = await db.aionModels.findAll({ sort: [{ field: 'priority', direction: 'asc' }], limit: 100 });
   const list = records
     .filter((m) => m.enabled !== false && m.baseUrl && (m.roles ?? []).includes(role))
     .filter((m) => m.location === 'Local' || (m.location === 'Cloud' && m.allowProjectData === true))
@@ -31,26 +31,6 @@ export async function modelsFor(role: Role): Promise<Source[]> {
     .filter((m) => !m.paid || env.AION_ALLOW_PAID_MODELS === 'true')
     .map(toSource);
 
-  // Legacy environment routing is accepted only for an explicitly local endpoint,
-  // or for a cloud endpoint with a separate affirmative data-sharing opt-in.
-  const legacy = env.ZITE_AION_LLM_URL?.trim();
-  if (legacy) {
-    let local = false;
-    try {
-      const parsed = new URL(legacy);
-      local = parsed.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
-    } catch { /* invalid legacy URL is ignored */ }
-    const cloudAllowed = env.ZITE_AION_LLM_ALLOW_PROJECT_DATA === 'true';
-    const paidAllowed = env.ZITE_AION_LLM_PAID !== 'true' || env.AION_ALLOW_PAID_MODELS === 'true';
-    if ((local || cloudAllowed) && paidAllowed) {
-      list.push({
-        name: local ? 'Local legacy model' : 'Explicitly approved cloud legacy model',
-        url: legacy.replace(/\/+$/, ''),
-        model: env.ZITE_AION_LLM_MODEL?.trim() || 'qwen2.5:7b-instruct',
-        key: env.ZITE_AION_LLM_KEY?.trim(),
-      });
-    }
-  }
   return list;
 }
 
