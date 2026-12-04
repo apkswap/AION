@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, ZiteError } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint, AionError } from '../local/endpoint';
+import { db } from '../local/db';
 import { requireCeo } from '../server/aion';
 
 const model = z.object({
@@ -9,7 +9,7 @@ const model = z.object({
   priority: z.number(), health: z.string(), lastLatencyMs: z.number().nullable(), lastChecked: z.string(), lastMessage: z.string(),
 });
 
-const bad = (m: string) => new ZiteError({ code: 'BAD_REQUEST', message: m, userFacingMessage: m });
+const bad = (m: string) => new AionError({ code: 'BAD_REQUEST', message: m, userFacingMessage: m });
 
 export default createEndpoint({
   description: 'Lists, saves or deletes the AI model sources AION can use (changes are CEO only)',
@@ -17,7 +17,7 @@ export default createEndpoint({
   outputSchema: z.object({ models: z.array(model), legacySecret: z.boolean() }),
   execute: async ({ input, context }) => {
     await requireCeo(context.user);
-    if (input.action === 'delete' && input.id) { await requireCeo(context.user); await zite.aionModels.delete({ id: input.id }); }
+    if (input.action === 'delete' && input.id) { await requireCeo(context.user); await db.aionModels.delete({ id: input.id }); }
     if (input.action === 'save' && input.model) {
       await requireCeo(context.user);
       const { id, health: _h, lastChecked: _c, lastLatencyMs: _l, lastMessage: _m, ...m } = input.model;
@@ -25,10 +25,10 @@ export default createEndpoint({
       if (!m.baseUrl || !/^https?:\/\//.test(m.baseUrl)) throw bad('Base URL must start with http:// or https://');
       if (m.secretName && !/^ZITE_[A-Z0-9_]+$/.test(m.secretName)) throw bad('Secret name must look like ZITE_MY_MODEL_KEY.');
       const record = { ...m, allowProjectData: m.location === 'Local' ? true : !!m.allowProjectData };
-      if (id) await zite.aionModels.update({ id, record });
-      else await zite.aionModels.create({ record: { health: 'Unknown', enabled: true, priority: 10, ...record } });
+      if (id) await db.aionModels.update({ id, record });
+      else await db.aionModels.create({ record: { health: 'Unknown', enabled: true, priority: 10, ...record } });
     }
-    const { records } = await zite.aionModels.findAll({ sort: [{ field: 'priority', direction: 'asc' }], limit: 100 });
+    const { records } = await db.aionModels.findAll({ sort: [{ field: 'priority', direction: 'asc' }], limit: 100 });
     return {
       legacySecret: !!(process.env as Record<string, string | undefined>).ZITE_AION_LLM_URL,
       models: records.map((r) => ({

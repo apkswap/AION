@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint } from '../local/endpoint';
+import { db } from '../local/db';
 import { requireCeo } from '../server/aion';
 
 export default createEndpoint({
@@ -9,7 +9,7 @@ export default createEndpoint({
   outputSchema: z.object({ runs: z.array(z.object({ id: z.string(), task: z.string(), capability: z.string(), status: z.string(), attempt: z.number(), sensitive: z.boolean(), plugin: z.string(), project: z.string(), projectId: z.string(), response: z.string(), error: z.string(), durationMs: z.number(), createdAt: z.string(), idempotencyKey: z.string() })) }),
   execute: async ({ input, context }) => {
     await requireCeo(context.user);
-    const r = await zite.sql({ query: `SELECT r."id", r."task", r."capability", r."status", r."attempt", r."sensitive", r."response", r."error", r."durationMs", r."createdAt", r."idempotencyKey", r."request",
+    const r = await db.sql({ query: `SELECT r."id", r."task", r."capability", r."status", r."attempt", r."sensitive", r."response", r."error", r."durationMs", r."createdAt", r."idempotencyKey", r."request",
       pl."name" AS plugin, pr."name" AS project, pr."id" AS pid
       FROM "AionRuns" r
       LEFT JOIN "AionPluginsAionRuns" lp ON lp."aionRunsId" = r."id" LEFT JOIN "AionPlugins" pl ON pl."id" = lp."aionPluginsId"
