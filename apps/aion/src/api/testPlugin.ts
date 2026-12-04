@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, ZiteError } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint, AionError } from '../local/endpoint';
+import { db } from '../local/db';
 import { requireCeo } from '../server/aion';
 import { authHeaders, baseOf, timedFetch } from '../server/gateway';
 
@@ -10,8 +10,8 @@ export default createEndpoint({
   outputSchema: z.object({ online: z.boolean(), message: z.string(), capabilities: z.array(z.string()) }),
   execute: async ({ input, context }) => {
     await requireCeo(context.user);
-    const p = await zite.aionPlugins.findOne({ id: input.id });
-    if (!p) throw new ZiteError({ code: 'NOT_FOUND', message: 'nf', userFacingMessage: 'Plugin not found.' });
+    const p = await db.aionPlugins.findOne({ id: input.id });
+    if (!p) throw new AionError({ code: 'NOT_FOUND', message: 'nf', userFacingMessage: 'Plugin not found.' });
     if (p.kind === 'Skill') return { online: p.enabled === true, message: p.enabled === true ? 'Skill is enabled; its instructions are available to matching plugin dispatches.' : 'Skill is disabled. Review it and enable it explicitly before use.', capabilities: p.capabilities ?? [] };
     const base = baseOf(p);
     let online = false, message = '', caps = p.capabilities ?? [], manifest = p.manifest ?? '', description = p.description ?? '';
@@ -35,7 +35,7 @@ export default createEndpoint({
     } catch (e) {
       message = (e as Error).name === 'AbortError' ? 'Timed out after 10s' : `Unreachable: ${(e as Error).message}`;
     }
-    await zite.aionPlugins.update({ id: p.id, record: { health: online ? 'Online' : 'Offline', lastChecked: new Date().toISOString(), capabilities: caps, manifest, description } });
+    await db.aionPlugins.update({ id: p.id, record: { health: online ? 'Online' : 'Offline', lastChecked: new Date().toISOString(), capabilities: caps, manifest, description } });
     return { online, message, capabilities: caps };
   },
 });
