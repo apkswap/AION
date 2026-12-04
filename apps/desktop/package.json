@@ -4,10 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
-    "build": "vite build",
-    "tauri": "tauri",
-    "desktop:build": "tauri build"
+    "dev": "tauri dev",
+    "prepare:app": "npm --prefix ../aion run build:standalone && node scripts/prepare.mjs",
+    "desktop:build": "npm run prepare:app && tauri build"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.5.0"
