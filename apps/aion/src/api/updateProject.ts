@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { createEndpoint } from '../local/endpoint';
+import { db } from '../local/db';
 import { requireCeo } from '../server/aion';
 
 export default createEndpoint({
@@ -9,8 +9,8 @@ export default createEndpoint({
   outputSchema: z.object({ ok: z.boolean() }),
   execute: async ({ input, context }) => {
     await requireCeo(context.user);
-    if (input.delete) { await zite.aionProjects.delete({ id: input.id }); return { ok: true }; }
-    await zite.aionProjects.update({ id: input.id, record: { ...(input.name ? { name: input.name } : {}), ...(input.status ? { status: input.status } : {}) } });
+    if (input.delete) { await db.aionProjects.delete({ id: input.id }); return { ok: true }; }
+    await db.aionProjects.update({ id: input.id, record: { ...(input.name ? { name: input.name } : {}), ...(input.status ? { status: input.status } : {}) } });
     return { ok: true };
   },
 });
