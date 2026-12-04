@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Loader2, Play } from 'lucide-react';
 import { toast } from 'sonner';
-import { runTask } from 'zitejs/api';
+import { runTask } from '../local/client';
 import { Button } from '@project/components/ui/button';
 import { Textarea } from '@project/components/ui/textarea';
 import { Switch } from '@project/components/ui/switch';

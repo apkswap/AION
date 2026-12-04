@@ -1,4 +1,4 @@
-import type { ListExecutionsOutputType } from 'zitejs/api';
+import type { ListExecutionsOutputType } from '../local/client';
 
 export type Exec = ListExecutionsOutputType['executions'][0];
 export type Attempt = Exec['attempts'][0];

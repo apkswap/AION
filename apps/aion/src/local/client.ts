@@ -49,3 +49,6 @@ export type MembersOutputType = any;
 
 export type PluginsOutputType = any;
 export type RunTaskOutputType = any;
+
+export type GetStatusOutputType = any;
+export type ListExecutionsOutputType = any;

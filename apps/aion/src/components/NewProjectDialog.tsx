@@ -6,7 +6,7 @@ import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { Loader2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
-import { createProject } from 'zitejs/api';
+import { createProject } from '../local/client';
 import { errMsg, useMe } from '../lib/me';
 
 export default function NewProjectButton() {
