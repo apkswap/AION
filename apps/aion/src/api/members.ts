@@ -10,14 +10,20 @@ export default createEndpoint({
   execute: async ({ input, context }) => {
     await requireCeo(context.user);
     if (input.action !== 'list') {
-      if (input.action === 'delete' && input.id) await db.aionMembers.delete({ id: input.id });
+      const { records: ceos } = await db.aionMembers.findAll({ filters: { role: 'CEO' }, limit: 1 });
+      const owner = ceos[0];
+      if (input.action === 'delete' && input.id) {
+        const target = await db.aionMembers.findOne({ id: input.id });
+        if (target?.role === 'CEO') throw new AionError({ code: 'FORBIDDEN', message: 'Cannot remove the CEO owner.', userFacingMessage: 'The CEO owner account cannot be removed.' });
+        await db.aionMembers.delete({ id: input.id });
+      }
       if (input.action === 'save' && input.email) {
         const email = input.email.trim().toLowerCase();
-        const ownerEmail = (process.env as Record<string, string | undefined>).AION_BOOTSTRAP_OWNER_EMAIL?.trim().toLowerCase();
-        if (input.role === 'CEO' && email !== ownerEmail) {
-          throw new AionError({ code: 'FORBIDDEN', message: 'Only the configured bootstrap owner can be CEO.', userFacingMessage: 'CEO ownership is fixed by AION_BOOTSTRAP_OWNER_EMAIL. Other members can only be Reviewers.' });
+        const current = input.id ? await db.aionMembers.findOne({ id: input.id }) : undefined;
+        if ((input.role === 'CEO' && email !== owner?.email) || (current?.role === 'CEO' && email !== owner?.email)) {
+          throw new AionError({ code: 'FORBIDDEN', message: 'Only one local CEO owner is allowed.', userFacingMessage: 'AION has one local CEO owner. Other invited accounts must be Reviewers.' });
         }
-        const record = { email, role: email === ownerEmail ? 'CEO' : 'Reviewer' };
+        const record = { email, role: email === owner?.email ? 'CEO' : 'Reviewer' };
         if (input.id) await db.aionMembers.update({ id: input.id, record });
         else await db.aionMembers.create({ record });
       }

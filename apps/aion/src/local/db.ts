@@ -201,6 +201,7 @@ export const db: any = Object.fromEntries(Object.entries(models).map(([key, mode
 db.sql = async ({ query, params = [] }: { query: string; params?: any[] }) => {
   const normalized = query
     .replace(/::text/gi, "")
+    .replace(/\$([0-9]+)/g, "?$1")
     .replace(/now\(\)\s*-\s*interval\s+'24 hours'/gi, "datetime('now','-24 hours')");
   const statement = database.prepare(normalized);
   return { rows: statement.all(...params) };

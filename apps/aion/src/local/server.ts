@@ -220,7 +220,8 @@ const server = createServer((req, res) => { void handle(req, res); });
 server.requestTimeout = 30_000;
 server.headersTimeout = 35_000;
 server.keepAliveTimeout = 5_000;
-server.listen(0, "127.0.0.1", () => {
+const requestedPort = Math.max(1024, Math.min(65535, Number(process.env.AION_PORT || 18765)));
+server.listen(requestedPort, "127.0.0.1", () => {
   const address = server.address();
   if (!address || typeof address === "string") {
     process.stderr.write("AION local server could not determine its address.\n");
