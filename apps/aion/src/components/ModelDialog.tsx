@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { models, ModelsOutputType } from 'zitejs/api';
+import { models, ModelsOutputType } from '../local/client';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
@@ -45,7 +45,7 @@ export default function ModelDialog({ open, initial, onClose, onSaved }: { open:
           <div className="space-y-1.5"><Label>Model</Label><Input dir="ltr" value={m.model} onChange={(e) => set('model', e.target.value)} placeholder="qwen2.5:7b-instruct" className="font-mono" /></div>
           <div className="space-y-1.5 sm:col-span-2"><Label>Base URL</Label><Input dir="ltr" value={m.baseUrl} onChange={(e) => set('baseUrl', e.target.value)} placeholder="https://ollama.yourdomain.com" className="font-mono" />
             <p className="text-xs text-muted-foreground">Must be reachable from the AION server. For Ollama on your PC/VPS, use a private authenticated tunnel; mark it Local only when it runs on hardware you control.</p></div>
-          <div className="space-y-1.5"><Label>Key secret (optional)</Label><Input dir="ltr" value={m.secretName} onChange={(e) => set('secretName', e.target.value.toUpperCase())} placeholder="ZITE_OLLAMA_KEY" className="font-mono" /></div>
+          <div className="space-y-1.5"><Label>Key secret (optional)</Label><Input dir="ltr" value={m.secretName} onChange={(e) => set('secretName', e.target.value.toUpperCase())} placeholder="AION_OLLAMA_KEY" className="font-mono" /></div>
           <div className="space-y-1.5"><Label>Priority (1 = first)</Label><Input type="number" min={1} value={m.priority} onChange={(e) => set('priority', Number(e.target.value) || 1)} /></div>
           <div className="space-y-1.5"><Label>Where it runs</Label>
             <Select value={m.location} onValueChange={(v) => setM((p) => ({ ...p, location: v, allowProjectData: v === 'Local' }))}>

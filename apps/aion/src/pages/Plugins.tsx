@@ -66,7 +66,7 @@ export default function Plugins() {
       <Panel title="How a tool becomes a plugin">
         <ol className="text-sm space-y-1.5 list-decimal ps-5 text-muted-foreground">
           <li>Run the tool on your server (Docker) behind the AION adapter, which exposes <code className="font-mono">/health</code>, <code className="font-mono">/manifest</code> and <code className="font-mono">/run</code>.</li>
-          <li>Publish it with an HTTPS address (e.g. Cloudflare Tunnel) and add its API key to the app's Secrets as <code className="font-mono">ZITE_…</code>.</li>
+          <li>Use an HTTPS endpoint (or loopback HTTP for a local service). Keep API credentials in your private AION configuration; never paste secret values into plugin descriptions.</li>
           <li>Click <b>Connect plugin</b>, then <b>Test</b>: AION reads the manifest and learns the tool's capabilities automatically.</li>
         </ol>
       </Panel>
