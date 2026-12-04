@@ -1,16 +1,9 @@
 {
   "name": "aion",
   "private": true,
-  "workspaces": [
-    "apps/*",
-    "automations/*",
-    "packages/*"
-  ],
+  "workspaces": ["apps/*", "automations/*", "packages/*"],
   "scripts": {
-    "typecheck": "zitejs check",
+    "typecheck": "npm run typecheck --workspace @project/aion",
     "test:adapter": "node --test apps/aion/server-kit/adapter.test.mjs"
-  },
-  "dependencies": {
-    "zitejs": "0.10.41"
   }
 }
