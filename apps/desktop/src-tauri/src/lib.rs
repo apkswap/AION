@@ -65,7 +65,17 @@ fn open_aion(app: AppHandle) -> Result<(), String> {
         return Ok(());
     }
 
-    WebviewWindowBuilder::new(&app, "aion", WebviewUrl::External(url))
+    // The AION workspace runs in a second native window. Set its icon explicitly:
+    // otherwise Windows can show a generic/blank taskbar icon after the launcher
+    // window is closed.
+    let builder = WebviewWindowBuilder::new(&app, "aion", WebviewUrl::External(url));
+    let builder = if let Some(icon) = app.default_window_icon() {
+        builder.icon(icon.clone()).map_err(|e| e.to_string())?
+    } else {
+        builder
+    };
+
+    builder
         .title("AION")
         .inner_size(1440.0, 900.0)
         .min_inner_size(960.0, 640.0)
