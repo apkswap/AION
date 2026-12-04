@@ -10,16 +10,6 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [
-      {
-        "label": "main",
-        "title": "AION Desktop Setup",
-        "width": 780,
-        "height": 760,
-        "resizable": true,
-        "center": true
-      }
-    ],
     "security": {
       "csp": null
     }
@@ -30,7 +20,7 @@
       "msi",
       "nsis"
     ],
-    "shortDescription": "AION secure desktop workspace",
+    "shortDescription": "AION desktop editor",
     "category": "Productivity",
     "icon": [
       "icons/32x32.png",
