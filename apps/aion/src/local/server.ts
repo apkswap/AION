@@ -41,6 +41,36 @@ const endpoints: Record<string, EndpointDefinition> = {
 
 const SESSION_COOKIE = "aion_session";
 const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_LOCK_MS = 10 * 60 * 1000;
+const LOGIN_LIMIT = 12;
+const failedLogins = new Map<string, { count: number; windowStartedAt: number; lockedUntil: number }>();
+
+function loginBucket(req: IncomingMessage) {
+  return req.socket.remoteAddress || "local";
+}
+function assertLoginAllowed(bucket: string) {
+  const now = Date.now();
+  const entry = failedLogins.get(bucket);
+  if (!entry) return;
+  if (entry.lockedUntil > now) {
+    throw new AionError({ code: "RATE_LIMITED", message: "Too many sign-in attempts", userFacingMessage: "Too many attempts. Wait a few minutes before trying again." });
+  }
+  if (now - entry.windowStartedAt > LOGIN_WINDOW_MS) failedLogins.delete(bucket);
+}
+function recordLoginFailure(bucket: string) {
+  const now = Date.now();
+  let entry = failedLogins.get(bucket);
+  if (!entry || now - entry.windowStartedAt > LOGIN_WINDOW_MS) {
+    entry = { count: 0, windowStartedAt: now, lockedUntil: 0 };
+  }
+  entry.count += 1;
+  if (entry.count >= LOGIN_LIMIT) entry.lockedUntil = now + LOGIN_LOCK_MS;
+  failedLogins.set(bucket, entry);
+}
+function clearLoginFailures(bucket: string) {
+  failedLogins.delete(bucket);
+}
 const webDir = process.env.AION_WEB_DIR?.trim() || join(fileURLToPath(new URL(".", import.meta.url)), "web");
 const mime: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -157,13 +187,20 @@ async function authRoute(req: IncomingMessage, res: ServerResponse, path: string
     return sendJson(res, 201, { user: startSession(res, { ...user, role: invited.role }) });
   }
   if (path === "/api/auth/login") {
+    const bucket = loginBucket(req);
+    assertLoginAllowed(bucket);
     validateCredentials(email, password);
     const stored = localUserByEmail(email);
     if (!stored || !verifyPassword(password, String(stored.passwordSalt), String(stored.passwordHash))) {
+      recordLoginFailure(bucket);
       return sendJson(res, 401, { error: { message: "Email or password is incorrect." } });
     }
     const member = (await db.aionMembers.findAll({ filters: { email }, limit: 1 })).records[0];
-    if (!member) return sendJson(res, 403, { error: { message: "This account no longer has access to AION." } });
+    if (!member) {
+      recordLoginFailure(bucket);
+      return sendJson(res, 403, { error: { message: "This account no longer has access to AION." } });
+    }
+    clearLoginFailures(bucket);
     return sendJson(res, 200, { user: startSession(res, { ...stored, role: member.role }) });
   }
   return sendJson(res, 404, { error: { message: "Authentication route not found." } });
@@ -191,6 +228,13 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
 async function handle(req: IncomingMessage, res: ServerResponse) {
   try {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
+    if (url.pathname.startsWith("/api/")) {
+      const expectedHost = `127.0.0.1:${requestedPort}`;
+      if (req.headers.host !== expectedHost) return sendJson(res, 403, { error: { message: "Invalid local host." } });
+      const origin = req.headers.origin;
+      if (origin && origin !== localOrigin) return sendJson(res, 403, { error: { message: "Cross-origin requests are not allowed." } });
+      if (req.method === "POST" && origin !== localOrigin) return sendJson(res, 403, { error: { message: "A same-origin request is required." } });
+    }
     if (url.pathname.startsWith("/api/auth/")) return await authRoute(req, res, url.pathname);
     if (url.pathname.startsWith("/api/")) {
       if (req.method !== "POST") return sendJson(res, 405, { error: { message: "Method not allowed." } });
@@ -209,18 +253,19 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   } catch (error) {
     const err = error as any;
     const code = String(err.code ?? "");
-    const status = code === "UNAUTHORIZED" ? 401 : code === "FORBIDDEN" ? 403 : code === "NOT_FOUND" ? 404 : code === "BAD_REQUEST" ? 400 : err.name === "ZodError" ? 400 : 500;
+    const status = code === "UNAUTHORIZED" ? 401 : code === "FORBIDDEN" ? 403 : code === "NOT_FOUND" ? 404 : code === "BAD_REQUEST" ? 400 : code === "RATE_LIMITED" ? 429 : err.name === "ZodError" ? 400 : 500;
     const message = err.userFacingMessage || (err.name === "ZodError" ? "The submitted data is not valid." : err.message || "AION encountered an unexpected error.");
     if (!res.headersSent) sendJson(res, status, { error: { code: code || "INTERNAL_ERROR", message } });
     else res.destroy();
   }
 }
 
+const requestedPort = Math.max(1024, Math.min(65535, Number(process.env.AION_PORT || 18765)));
+const localOrigin = `http://127.0.0.1:${requestedPort}`;
 const server = createServer((req, res) => { void handle(req, res); });
 server.requestTimeout = 30_000;
 server.headersTimeout = 35_000;
 server.keepAliveTimeout = 5_000;
-const requestedPort = Math.max(1024, Math.min(65535, Number(process.env.AION_PORT || 18765)));
 server.listen(requestedPort, "127.0.0.1", () => {
   const address = server.address();
   if (!address || typeof address === "string") {
