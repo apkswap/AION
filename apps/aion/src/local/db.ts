@@ -34,7 +34,7 @@ const models: Record<string, Model> = {
   aionPlanTasks: { table: "AionPlanTasks", fields: ["title", "team", "status", "acceptanceCriteria", "dependsOn", "dueDate", "order"], relations: { project: projectRel("PlanTasks") } },
   aionMembers: { table: "AionMembers", fields: ["email", "role"] },
   aionPlugins: { table: "AionPlugins", fields: ["name", "kind", "baseUrl", "description", "capabilities", "allowsSensitiveData", "enabled", "priority", "secretName", "timeoutSeconds", "health", "lastChecked", "manifest", "instructions", "sourceUrl"], json: ["capabilities"], bool: ["allowsSensitiveData", "enabled"] },
-  aionRuns: { table: "AionRuns", fields: ["task", "capability", "sensitive", "status", "attempt", "idempotencyKey", "request", "response", "error", "durationMs", "createdAt"], bool: ["sensitive"], relations: { project: projectRel("Runs"), plugin: { join: "AionPluginsAionRuns", owner: "aionRunsId", target: "aionPluginsId" } } },
+  aionRuns: { table: "AionRuns", fields: ["task", "capability", "sensitive", "status", "attempt", "idempotencyKey", "request", "response", "error", "durationMs", "createdAt"], bool: ["sensitive"], relations: { project: { join: "AionProjectsAionRuns", owner: "aionRunsId", target: "aionProjectsId" }, plugin: { join: "AionPluginsAionRuns", owner: "aionRunsId", target: "aionPluginsId" } } },
   aionModels: { table: "AionModels", fields: ["name", "provider", "baseUrl", "model", "secretName", "location", "allowProjectData", "paid", "roles", "enabled", "priority", "health", "lastLatencyMs", "lastChecked", "lastMessage"], json: ["roles"], bool: ["allowProjectData", "paid", "enabled"] },
 };
 
@@ -101,7 +101,7 @@ function writeRelations(model: Model, id: string, record: Row) {
     if (!(field in record)) continue;
     database.prepare(`DELETE FROM "${rel.join}" WHERE "${rel.owner}" = ?`).run(id);
     for (const targetId of asIds(record[field])) {
-      database.prepare(`INSERT OR IGNORE INTO "${rel.join}" ("${rel.owner}"," ${rel.target}") VALUES (?,?)`.replace(`" ${rel.target}"`, `"${rel.target}"`)).run(id, targetId);
+      database.prepare(`INSERT OR IGNORE INTO "${rel.join}" ("${rel.owner}","${rel.target}") VALUES (?,?)`).run(id, targetId);
     }
   }
 }
@@ -235,4 +235,7 @@ export function localUserForSession(tokenHash: string): Row | undefined {
 export function deleteSession(tokenHash: string) {
   database.prepare('DELETE FROM "AionSessions" WHERE "tokenHash" = ?').run(tokenHash);
 }
+export type AionModelsRecordType = Row & { name?: string; provider?: string; baseUrl?: string; model?: string; secretName?: string; location?: string; allowProjectData?: boolean; paid?: boolean; roles?: string[]; enabled?: boolean; priority?: number; health?: string; lastLatencyMs?: number; lastChecked?: string; lastMessage?: string };
+export type AionPluginsRecordType = Row & { name?: string; kind?: string; baseUrl?: string; description?: string; capabilities?: string[]; allowsSensitiveData?: boolean; enabled?: boolean; priority?: number; secretName?: string; timeoutSeconds?: number; health?: string; lastChecked?: string; manifest?: string; instructions?: string; sourceUrl?: string };
+
 export function closeDatabase() { database.close(); }
