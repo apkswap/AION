@@ -6,7 +6,11 @@ use std::{
     thread,
     time::Duration,
 };
-use tauri::{Manager, RunEvent};
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    Manager, RunEvent, WindowEvent,
+};
 use url::Url;
 
 struct BackendProcess(Mutex<Option<Child>>);
@@ -16,15 +20,51 @@ fn resource_or_dev(app: &tauri::App, relative: &str) -> Result<std::path::PathBu
     if packaged.exists() {
         return Ok(packaged);
     }
-
     let development = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("resources")
         .join(relative);
     if development.exists() {
         return Ok(development);
     }
-
     Err(format!("AION runtime resource is missing: {relative}"))
+}
+
+fn show_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
+fn install_tray(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    let open = MenuItem::with_id(app, "open", "Open AION", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Exit AION", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&open, &quit])?;
+    let icon = app.default_window_icon().cloned()
+        .ok_or("AION application icon is missing")?;
+
+    TrayIconBuilder::new()
+        .icon(icon)
+        .tooltip("AION")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            "open" => show_main_window(app),
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event {
+                show_main_window(tray.app_handle());
+            }
+        })
+        .build(app)?;
+    Ok(())
 }
 
 fn start_backend(app: &tauri::App) -> Result<(Child, u16), Box<dyn std::error::Error>> {
@@ -40,7 +80,6 @@ fn start_backend(app: &tauri::App) -> Result<(Child, u16), Box<dyn std::error::E
         .append(true)
         .open(data_dir.join("aion-server.log"))?;
 
-    // Ask the OS for an unused loopback port, then hand it to the local Node server.
     let probe = std::net::TcpListener::bind(("127.0.0.1", 0))?;
     let port = probe.local_addr()?.port();
     drop(probe);
@@ -65,14 +104,12 @@ fn start_backend(app: &tauri::App) -> Result<(Child, u16), Box<dyn std::error::E
     let mut child = command.spawn()?;
     let stdout = child.stdout.take().ok_or("Could not read the AION server startup signal")?;
     let (sender, receiver) = mpsc::channel::<String>();
-
     thread::spawn(move || {
         let mut reader = BufReader::new(stdout);
         let mut line = String::new();
         if reader.read_line(&mut line).is_ok() {
             let _ = sender.send(line.trim().to_owned());
         }
-        // Keep draining stdout so a future diagnostic line can never block the child process.
         loop {
             let mut discard = String::new();
             match reader.read_line(&mut discard) {
@@ -90,14 +127,12 @@ fn start_backend(app: &tauri::App) -> Result<(Child, u16), Box<dyn std::error::E
             return Err(format!("AION's local service did not start: {error}. See aion-server.log in the application data folder.").into());
         }
     };
-
     let expected = format!("AION_SERVER_READY http://127.0.0.1:{port}");
     if ready != expected {
         let _ = child.kill();
         let _ = child.wait();
         return Err(format!("AION returned an unexpected local service address: {ready}").into());
     }
-
     Ok((child, port))
 }
 
@@ -107,10 +142,18 @@ pub fn run() {
         .setup(|app| {
             let (child, port) = start_backend(app)?;
             app.manage(BackendProcess(Mutex::new(Some(child))));
+            install_tray(app)?;
 
-            let window = app
-                .get_webview_window("main")
+            let window = app.get_webview_window("main")
                 .ok_or("AION's main window was not created")?;
+            let close_window = window.clone();
+            window.on_window_event(move |event| {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = close_window.hide();
+                }
+            });
+
             let url = Url::parse(&format!("http://127.0.0.1:{port}/"))?;
             window.navigate(url)?;
             window.set_focus()?;
