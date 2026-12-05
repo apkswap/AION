@@ -1,8 +1,0 @@
-
-> aion@1.0.0-alpha.1 test:ui:live
-> node tests/desktop-live.mjs
-
-PASS Chromium rendered the live Ollama and OpenCode result through an IPC test shim.
-
-Ollama 0.40.19, Qwen3 0.6B, OpenCode 1.19.6.
-Wall time 29.963 seconds on this Linux run.

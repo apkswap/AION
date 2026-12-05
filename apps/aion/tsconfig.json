@@ -1,0 +1,15 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" }
+  ],
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"],
+      "@app": ["./src/App.tsx"],
+      "@project/components/*": ["../../packages/components/*"]
+    },
+    "module": "ESNext",
+    "moduleResolution": "bundler"
+  }
+}

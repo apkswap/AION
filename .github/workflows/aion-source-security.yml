@@ -1,0 +1,41 @@
+name: AION standalone source checks
+
+on:
+  push:
+    branches:
+      - source/aion-mainline-2026-12-03
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "apps/aion/**"
+      - "apps/desktop/**"
+      - "packages/components/**"
+      - "package.json"
+      - ".github/workflows/aion-source-security.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  standalone-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install AION workspace dependencies
+        run: npm install --no-audit --no-fund
+      - name: Syntax-check standalone adapter
+        run: node --check apps/aion/server-kit/adapter.mjs
+      - name: Run adapter security regression tests
+        run: npm run test:adapter
+      - name: Type-check local AION
+        run: npm run typecheck
+      - name: Build AION frontend and local API server
+        run: npm run build:standalone --workspace @project/aion
+      - name: Test local sign-in and SQLite API
+        working-directory: apps/aion
+        run: npm run test:local

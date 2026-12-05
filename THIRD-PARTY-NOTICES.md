@@ -1,6 +1,5 @@
 # Third-party notices
 
-- ECC 2.2.3 planner prompt from the supplied upstream archive. MIT. Copyright (c) 2026 Affaan Mustafa. Full text in `integrations/ecc/LICENSE`.
-- OpenCode and its TypeScript SDK 1.19.6. Refer to the shipped npm package and upstream license at https://github.com/anomalyco/opencode/blob/dev/LICENSE.
-- LangGraph.js, React, Tauri, Node.js and build-time tools retain their upstream terms. npm dependencies are pinned by `package-lock.json`. License collation for the Windows package still requires review.
-- Ollama and Qwen weights are downloaded separately. AION does not redistribute the model or the Ollama executable.
+AION uses third-party packages declared in the root and application package manifests, including React, Vite, Radix UI, Lucide, React Flow and their transitive dependencies. Each package remains subject to its own upstream license; consult the package metadata and upstream notices for the exact versions installed.
+
+The packages/components directory contains shared UI components that retain their original third-party attribution and license obligations. AION does not claim ownership of third-party libraries or model weights.

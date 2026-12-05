@@ -1,5 +1,0 @@
-
-> aion@1.0.0-alpha.1 test:ui
-> node tests/desktop-browser.mjs
-
-PASS Chromium: Persian RTL, English LTR, light theme, model and text input, browser-only disabled state, narrow viewport and no runtime JS errors.

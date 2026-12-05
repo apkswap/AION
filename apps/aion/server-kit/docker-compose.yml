@@ -1,0 +1,19 @@
+# Example: one authenticated adapter per tool. Expose it only through the private tunnel.
+services:
+  graphify:
+    build: { context: ., dockerfile: Dockerfile.graphify }
+    environment:
+      AION_KEY: ${GRAPHIFY_KEY}
+      PLUGIN_NAME: Graphify
+      PLUGIN_DESC: Turns the repository into a queryable knowledge graph
+      CAPABILITIES: '{"knowledge-graph":{"command":"graphify","args":[".","--json"],"cwd":"/repo","timeoutMs":90000}}'
+      HOST: 0.0.0.0
+      PORT: 8787
+    volumes: [ "./repo:/repo", "./graph-data:/data" ]
+    ports: [ "127.0.0.1:8787:8787" ]
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    restart: unless-stopped

@@ -1,0 +1,50 @@
+import { z } from 'zod';
+import { createEndpoint, AionError } from '../local/endpoint';
+import { db } from '../local/db';
+import { requireCeo } from '../server/aion';
+
+const plugin = z.object({
+  id: z.string(), name: z.string(), kind: z.string(), baseUrl: z.string(), description: z.string(), capabilities: z.array(z.string()),
+  allowsSensitiveData: z.boolean(), enabled: z.boolean(), priority: z.number(), secretName: z.string(), timeoutSeconds: z.number(),
+  health: z.string(), lastChecked: z.string(), manifest: z.string(), instructions: z.string(), sourceUrl: z.string(),
+});
+
+export default createEndpoint({
+  description: 'Lists, saves or deletes connected plugins (changes are CEO only)',
+  inputSchema: z.object({ action: z.enum(['list', 'save', 'delete']), plugin: plugin.partial().optional(), id: z.string().optional() }),
+  outputSchema: z.object({ plugins: z.array(plugin) }),
+  execute: async ({ input, context }) => {
+    await requireCeo(context.user);
+    if (input.action === 'delete' && input.id) { await requireCeo(context.user); await db.aionPlugins.delete({ id: input.id }); }
+    if (input.action === 'save' && input.plugin) {
+      await requireCeo(context.user);
+      const { id, health, lastChecked, ...p } = input.plugin;
+      if (p.secretName && !/^AION_[A-Z0-9_]+$/.test(p.secretName)) throw new AionError({ code: 'BAD_REQUEST', message: 'bad secret', userFacingMessage: 'Secret name must look like AION_MY_TOOL_KEY.' });
+      if (p.kind === 'HTTP Service' && p.baseUrl) {
+        let url: URL;
+        try { url = new URL(p.baseUrl); }
+        catch { throw new AionError({ code: 'BAD_REQUEST', message: 'invalid plugin URL', userFacingMessage: 'Enter a valid plugin base URL.' }); }
+        const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+        if (
+          (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) ||
+          url.username || url.password || url.search || url.hash
+        ) throw new AionError({
+          code: 'BAD_REQUEST',
+          message: 'unsafe plugin URL',
+          userFacingMessage: 'Remote plugins must use HTTPS. HTTP is allowed only for localhost/loopback services.',
+        });
+      }
+      const record = { ...p, baseUrl: p.baseUrl || null, sourceUrl: p.sourceUrl || null };
+      if (id) await db.aionPlugins.update({ id, record });
+      else await db.aionPlugins.create({ record: { health: 'Unknown', enabled: true, priority: 10, timeoutSeconds: 60, ...record } });
+    }
+    const { records } = await db.aionPlugins.findAll({ sort: [{ field: 'priority', direction: 'asc' }], limit: 500 });
+    return {
+      plugins: records.map((r) => ({
+        id: r.id, name: r.name ?? '', kind: r.kind ?? 'HTTP Service', baseUrl: r.baseUrl ?? '', description: r.description ?? '', capabilities: r.capabilities ?? [],
+        allowsSensitiveData: !!r.allowsSensitiveData, enabled: r.enabled !== false, priority: r.priority ?? 10, secretName: r.secretName ?? '', timeoutSeconds: r.timeoutSeconds ?? 60,
+        health: r.health ?? 'Unknown', lastChecked: r.lastChecked ?? '', manifest: r.manifest ?? '', instructions: r.instructions ?? '', sourceUrl: r.sourceUrl ?? '',
+      })),
+    };
+  },
+});
